@@ -18,8 +18,8 @@ export async function load() {
 		for (const t of s.teams) m.set(t.teamId, { name: t.name, logoUrl: t.logoUrl });
 		seasonMetaMap.set(s.seasonId, m);
 	}
-	// Inject historical season team name maps (2013–2018)
-	for (const [seasonStr, data] of Object.entries(historicalMatchups as Record<string, { teams: Record<string, string>; matchups: unknown[] }>)) {
+	// Inject historical season team name maps (2013–2018) — Hoboken only
+	if (LEAGUE_ID === '615364') for (const [seasonStr, data] of Object.entries(historicalMatchups as Record<string, { teams: Record<string, string>; matchups: unknown[] }>)) {
 		const seasonId = parseInt(seasonStr);
 		if (!seasonMetaMap.has(seasonId)) {
 			const m = new Map<number, TeamMeta>();
@@ -45,11 +45,11 @@ export async function load() {
 		?? currentTeams.find(t => t.teamId === teamId)?.logoUrl
 		?? DEFAULT_LOGO;
 
-	// ── Synthetic docs from historical HTML matchup data ────────────────────
+	// ── Synthetic docs from historical HTML matchup data — Hoboken only ────────
 	type SyntheticMatchup = { away: { teamId: number; totalPoints: number }; home: { teamId: number; totalPoints: number }; winner: string };
 	type SyntheticDoc = { seasonId: number; leagueId: string; scoringPeriodId: number; matchups: SyntheticMatchup[] };
 	const historicalDocs: SyntheticDoc[] = [];
-	for (const [seasonStr, data] of Object.entries(historicalMatchups as Record<string, { teams: Record<string, string>; matchups: { week: number; awayId: number; awayScore: number; homeId: number; homeScore: number; winner: string }[] }>)) {
+	if (LEAGUE_ID === '615364') for (const [seasonStr, data] of Object.entries(historicalMatchups as Record<string, { teams: Record<string, string>; matchups: { week: number; awayId: number; awayScore: number; homeId: number; homeScore: number; winner: string }[] }>)) {
 		const seasonId = parseInt(seasonStr);
 		// Group by week
 		const byWeek = new Map<number, SyntheticMatchup[]>();
@@ -180,7 +180,8 @@ export async function load() {
 	}
 
 	// ── Static historical seasons (pre-2019, no API data) ────────────────────
-	const STATIC_HISTORICAL: SeasonResult[] = [
+	// Only applies to Hoboken Diaspora (league 615364). Other leagues start empty.
+	const STATIC_HISTORICAL: SeasonResult[] = LEAGUE_ID !== '615364' ? [] : [
 		{ seasonId: 2018, championshipWeek: 17, historical: true,
 		  first:    { teamId: 7,  teamName: 'Dave The Dad',                       logoUrl: 'https://g.espncdn.com/s/ffllm/logos/CatsAndDogs/cats_dogs-2.svg' },
 		  second:   { teamId: 6,  teamName: 'GLUEY GIANT SLAYER',                 logoUrl: 'https://g.espncdn.com/s/ffllm/logos/BlitznBears-MartinLaksman/bears-01.svg' },
