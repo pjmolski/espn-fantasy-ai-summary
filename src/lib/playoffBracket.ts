@@ -152,16 +152,16 @@ function computePlayoffBracket12Team(
 	const r1 = playoffDocs[0];
 	const r1Week = r1?.scoringPeriodId ?? (regularSeasonWeeks + 1);
 	const r1Matchups: BracketMatchup[] = [
-		bm(s(3), s(6), r1, [3, 6], '#3 vs #6'),
-		bm(s(4), s(5), r1, [4, 5], '#4 vs #5'),
-		bm(s(9), s(12), r1, [9, 12], '#9 vs #12'),
-		bm(s(10), s(11), r1, [10, 11], '#10 vs #11'),
+		bm(s(4), s(5), r1, [4, 5], '#4 vs #5'),  // winner feeds #1 seed in R2
+		bm(s(3), s(6), r1, [3, 6], '#3 vs #6'),  // winner feeds #2 seed in R2
+		bm(s(10), s(11), r1, [10, 11], '#10 vs #11'), // winner feeds #7 in R2
+		bm(s(9), s(12), r1, [9, 12], '#9 vs #12'),   // winner feeds #8 in R2
 	];
 	rounds.push({ week: r1Week, onVacation: [s(1), s(2), s(7), s(8)], matchups: r1Matchups });
 
 	const r2 = playoffDocs[1];
 	const r2Week = r2?.scoringPeriodId ?? (r1Week + 1);
-	const [m3v6, m4v5, m9v12, m10v11] = r1Matchups;
+	const [m4v5, m3v6, m10v11, m9v12] = r1Matchups;
 	rounds.push({
 		week: r2Week,
 		onVacation: [],
