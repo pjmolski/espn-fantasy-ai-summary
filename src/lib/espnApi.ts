@@ -129,7 +129,7 @@ export function parseSeasonData(
 		leagueId,
 		seasonId: year,
 		leagueName: settings.name ?? '',
-		teamCount: raw.size ?? 0,
+		teamCount: settings.size ?? raw.size ?? 0,
 		settings: {
 			scoringType: settings.scoringSettings?.scoringType ?? 'H2H_POINTS',
 			scoringItems: (settings.scoringSettings?.scoringItems ?? [])

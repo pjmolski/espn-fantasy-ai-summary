@@ -255,7 +255,9 @@ export function computePlayoffBracket(
 	seasonDoc: SeasonDoc
 ): PlayoffBracketState {
 	const regularSeasonWeeks = seasonDoc.settings.regularSeasonWeeks;
-	const numTeams = seasonDoc.teamCount;
+	// Fall back to counting teams from the season doc's teams array if teamCount wasn't
+	// stored correctly (e.g. older MongoDB docs before the espnApi fix).
+	const numTeams = seasonDoc.teamCount > 0 ? seasonDoc.teamCount : seasonDoc.teams.length;
 	const regularDocs = allDocs.filter((d) => !d.isPlayoff);
 	const playoffDocs = allDocs
 		.filter((d) => d.isPlayoff)
