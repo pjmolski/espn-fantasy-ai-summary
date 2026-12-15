@@ -501,6 +501,30 @@ export async function load({ url }) {
 		});
 
 		const scheduleMatrix = computeScheduleMatrix(weekDocs);
+
+		// Serialize playoff bracket for the page (Maps aren't JSON-serializable)
+		const playoffBracket = bracket ? {
+			currentWeek: target.scoringPeriodId,
+			regularSeasonWeeks: bracket.regularSeasonWeeks,
+			seeds: Object.fromEntries(bracket.seeds) as Record<string, number>,
+			rounds: bracket.rounds.map(r => ({
+				week: r.week,
+				onVacation: r.onVacation,
+				matchups: r.matchups.map(m => ({
+					teamIdA: m.teamIdA,
+					teamIdB: m.teamIdB,
+					scoreA:  m.scoreA,
+					scoreB:  m.scoreB,
+					winner:  m.winner,
+					placesAtStake: m.placesAtStake,
+					label:   m.label,
+				}))
+			})),
+			teamInfo: Object.fromEntries(
+				recapTeamInfo.map(t => [String(t.teamId), { name: t.teamName, logoUrl: t.logoUrl }])
+			) as Record<string, { name: string; logoUrl?: string }>,
+		} : null;
+
 		return {
 			availableWeeks: allWeeks,
 			weekData,
@@ -513,6 +537,7 @@ export async function load({ url }) {
 			leagueRecord,
 			standingsTable,
 			scheduleMatrix,
+			playoffBracket,
 		};
 	} catch (error) {
 		console.error('Page load error:', error);
