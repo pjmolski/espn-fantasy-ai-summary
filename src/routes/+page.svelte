@@ -46,9 +46,11 @@
 		playoffBracket?: {
 			currentWeek: number;
 			regularSeasonWeeks: number;
+			numTeams: number;
 			seeds: Record<string, number>;
 			rounds: Array<{
 				week: number;
+				weekEnd?: number;
 				onVacation: number[];
 				matchups: Array<{
 					teamIdA: number;
@@ -1358,7 +1360,7 @@
 
 			{#if playoffBracket && weekData.isPlayoffWeek}
 				{@const pb = playoffBracket}
-				{@const curRoundIdx = pb.rounds.findIndex(r => r.week === pb.currentWeek)}
+				{@const curRoundIdx = pb.rounds.findIndex(r => pb.currentWeek >= r.week && pb.currentWeek <= (r.weekEnd ?? r.week))}
 				{@const r0 = pb.rounds[0]}
 				{@const r1 = pb.rounds[1]}
 				{@const r2 = pb.rounds[2]}
@@ -1371,7 +1373,7 @@
 						<div class="bracket-rounds">
 							{#if r0}
 							<div class="bracket-round">
-								<div class="bracket-round-label">Wk {r0.week}</div>
+								<div class="bracket-round-label">Wk {r0.week}{r0.weekEnd ? `+${r0.weekEnd}` : ''}</div>
 								{#each r0.matchups.slice(0,2) as m}
 									{@const aIsWinner = m.winner !== null && m.winner === m.teamIdA}
 									{@const bIsWinner = m.winner !== null && m.winner === m.teamIdB}
@@ -1382,12 +1384,12 @@
 										<div class="bracket-team {aIsWinner ? 'winner' : ''} {aIsLoser ? 'loser' : ''}">
 											<span class="bracket-seed">#{getSeed(m.teamIdA)}</span>
 											<span class="bracket-name {aIsWinner ? 'winner' : ''}">{getName(m.teamIdA) ?? 'TBD'}</span>
-											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{:else if r0?.week === pb.currentWeek && projMap.get(m.teamIdA)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdA)?.toFixed(1)}</span>{/if}
+											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{:else if curRoundIdx === 0 && projMap.get(m.teamIdA)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdA)?.toFixed(1)}</span>{/if}
 										</div>
 										<div class="bracket-team {bIsWinner ? 'winner' : ''} {bIsLoser ? 'loser' : ''}">
 											<span class="bracket-seed">#{getSeed(m.teamIdB)}</span>
 											<span class="bracket-name {bIsWinner ? 'winner' : ''}">{getName(m.teamIdB) ?? 'TBD'}</span>
-											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{:else if r0?.week === pb.currentWeek && projMap.get(m.teamIdB)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdB)?.toFixed(1)}</span>{/if}
+											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{:else if curRoundIdx === 0 && projMap.get(m.teamIdB)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdB)?.toFixed(1)}</span>{/if}
 										</div>
 									</div>
 								{/each}
@@ -1395,7 +1397,7 @@
 							{/if}
 							{#if r1}
 							<div class="bracket-round">
-								<div class="bracket-round-label">Wk {r1.week}</div>
+								<div class="bracket-round-label">Wk {r1.week}{r1.weekEnd ? `+${r1.weekEnd}` : ''}</div>
 								{#each r1.matchups.slice(0,3) as m}
 									{@const aIsWinner = m.winner !== null && m.winner === m.teamIdA}
 									{@const bIsWinner = m.winner !== null && m.winner === m.teamIdB}
@@ -1406,12 +1408,12 @@
 										<div class="bracket-team {m.teamIdA === null ? 'tbd' : ''} {aIsWinner ? 'winner' : ''} {aIsLoser ? 'loser' : ''}">
 											{#if getSeed(m.teamIdA) !== null}<span class="bracket-seed">#{getSeed(m.teamIdA)}</span>{/if}
 											<span class="bracket-name {aIsWinner ? 'winner' : ''}">{getName(m.teamIdA) ?? 'TBD'}</span>
-											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{:else if r1?.week === pb.currentWeek && projMap.get(m.teamIdA)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdA)?.toFixed(1)}</span>{/if}
+											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{:else if curRoundIdx === 1 && projMap.get(m.teamIdA)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdA)?.toFixed(1)}</span>{/if}
 										</div>
 										<div class="bracket-team {m.teamIdB === null ? 'tbd' : ''} {bIsWinner ? 'winner' : ''} {bIsLoser ? 'loser' : ''}">
 											{#if getSeed(m.teamIdB) !== null}<span class="bracket-seed">#{getSeed(m.teamIdB)}</span>{/if}
 											<span class="bracket-name {bIsWinner ? 'winner' : ''}">{getName(m.teamIdB) ?? 'TBD'}</span>
-											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{:else if r1?.week === pb.currentWeek && projMap.get(m.teamIdB)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdB)?.toFixed(1)}</span>{/if}
+											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{:else if curRoundIdx === 1 && projMap.get(m.teamIdB)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdB)?.toFixed(1)}</span>{/if}
 										</div>
 									</div>
 								{/each}
@@ -1419,7 +1421,7 @@
 							{/if}
 							{#if r2}
 							<div class="bracket-round">
-								<div class="bracket-round-label">Wk {r2.week}</div>
+								<div class="bracket-round-label">Wk {r2.week}{r2.weekEnd ? `+${r2.weekEnd}` : ''}</div>
 								{#each r2.matchups.slice(0,2) as m}
 									{@const aIsWinner = m.winner !== null && m.winner === m.teamIdA}
 									{@const bIsWinner = m.winner !== null && m.winner === m.teamIdB}
@@ -1430,12 +1432,12 @@
 										<div class="bracket-team {m.teamIdA === null ? 'tbd' : ''} {aIsWinner ? 'winner' : ''} {aIsLoser ? 'loser' : ''}">
 											{#if getSeed(m.teamIdA) !== null}<span class="bracket-seed">#{getSeed(m.teamIdA)}</span>{/if}
 											<span class="bracket-name {aIsWinner ? 'winner' : ''}">{getName(m.teamIdA) ?? 'TBD'}</span>
-											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{:else if r2?.week === pb.currentWeek && projMap.get(m.teamIdA)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdA)?.toFixed(1)}</span>{/if}
+											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{:else if curRoundIdx === 2 && projMap.get(m.teamIdA)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdA)?.toFixed(1)}</span>{/if}
 										</div>
 										<div class="bracket-team {m.teamIdB === null ? 'tbd' : ''} {bIsWinner ? 'winner' : ''} {bIsLoser ? 'loser' : ''}">
 											{#if getSeed(m.teamIdB) !== null}<span class="bracket-seed">#{getSeed(m.teamIdB)}</span>{/if}
 											<span class="bracket-name {bIsWinner ? 'winner' : ''}">{getName(m.teamIdB) ?? 'TBD'}</span>
-											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{:else if r2?.week === pb.currentWeek && projMap.get(m.teamIdB)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdB)?.toFixed(1)}</span>{/if}
+											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{:else if curRoundIdx === 2 && projMap.get(m.teamIdB)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdB)?.toFixed(1)}</span>{/if}
 										</div>
 									</div>
 								{/each}
@@ -1450,7 +1452,7 @@
 						<div class="bracket-rounds">
 							{#if r0}
 							<div class="bracket-round">
-								<div class="bracket-round-label">Wk {r0.week}</div>
+								<div class="bracket-round-label">Wk {r0.week}{r0.weekEnd ? `+${r0.weekEnd}` : ''}</div>
 								{#each r0.matchups.slice(2,4) as m}
 									{@const aIsWinner = m.winner !== null && m.winner === m.teamIdA}
 									{@const bIsWinner = m.winner !== null && m.winner === m.teamIdB}
@@ -1461,12 +1463,12 @@
 										<div class="bracket-team {aIsWinner ? 'winner' : ''} {aIsLoser ? 'loser' : ''}">
 											<span class="bracket-seed">#{getSeed(m.teamIdA)}</span>
 											<span class="bracket-name {aIsWinner ? 'winner' : ''}">{getName(m.teamIdA) ?? 'TBD'}</span>
-											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{:else if r0?.week === pb.currentWeek && projMap.get(m.teamIdA)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdA)?.toFixed(1)}</span>{/if}
+											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{:else if curRoundIdx === 0 && projMap.get(m.teamIdA)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdA)?.toFixed(1)}</span>{/if}
 										</div>
 										<div class="bracket-team {bIsWinner ? 'winner' : ''} {bIsLoser ? 'loser' : ''}">
 											<span class="bracket-seed">#{getSeed(m.teamIdB)}</span>
 											<span class="bracket-name {bIsWinner ? 'winner' : ''}">{getName(m.teamIdB) ?? 'TBD'}</span>
-											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{:else if r0?.week === pb.currentWeek && projMap.get(m.teamIdB)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdB)?.toFixed(1)}</span>{/if}
+											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{:else if curRoundIdx === 0 && projMap.get(m.teamIdB)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdB)?.toFixed(1)}</span>{/if}
 										</div>
 									</div>
 								{/each}
@@ -1474,7 +1476,7 @@
 							{/if}
 							{#if r1}
 							<div class="bracket-round">
-								<div class="bracket-round-label">Wk {r1.week}</div>
+								<div class="bracket-round-label">Wk {r1.week}{r1.weekEnd ? `+${r1.weekEnd}` : ''}</div>
 								{#each r1.matchups.slice(3,6) as m}
 									{@const aIsWinner = m.winner !== null && m.winner === m.teamIdA}
 									{@const bIsWinner = m.winner !== null && m.winner === m.teamIdB}
@@ -1485,12 +1487,12 @@
 										<div class="bracket-team {m.teamIdA === null ? 'tbd' : ''} {aIsWinner ? 'winner' : ''} {aIsLoser ? 'loser' : ''}">
 											{#if getSeed(m.teamIdA) !== null}<span class="bracket-seed">#{getSeed(m.teamIdA)}</span>{/if}
 											<span class="bracket-name {aIsWinner ? 'winner' : ''}">{getName(m.teamIdA) ?? 'TBD'}</span>
-											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{:else if r1?.week === pb.currentWeek && projMap.get(m.teamIdA)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdA)?.toFixed(1)}</span>{/if}
+											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{:else if curRoundIdx === 1 && projMap.get(m.teamIdA)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdA)?.toFixed(1)}</span>{/if}
 										</div>
 										<div class="bracket-team {m.teamIdB === null ? 'tbd' : ''} {bIsWinner ? 'winner' : ''} {bIsLoser ? 'loser' : ''}">
 											{#if getSeed(m.teamIdB) !== null}<span class="bracket-seed">#{getSeed(m.teamIdB)}</span>{/if}
 											<span class="bracket-name {bIsWinner ? 'winner' : ''}">{getName(m.teamIdB) ?? 'TBD'}</span>
-											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{:else if r1?.week === pb.currentWeek && projMap.get(m.teamIdB)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdB)?.toFixed(1)}</span>{/if}
+											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{:else if curRoundIdx === 1 && projMap.get(m.teamIdB)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdB)?.toFixed(1)}</span>{/if}
 										</div>
 									</div>
 								{/each}
@@ -1498,7 +1500,7 @@
 							{/if}
 							{#if r2}
 							<div class="bracket-round">
-								<div class="bracket-round-label">Wk {r2.week}</div>
+								<div class="bracket-round-label">Wk {r2.week}{r2.weekEnd ? `+${r2.weekEnd}` : ''}</div>
 								{#each r2.matchups.slice(2,4) as m}
 									{@const aIsWinner = m.winner !== null && m.winner === m.teamIdA}
 									{@const bIsWinner = m.winner !== null && m.winner === m.teamIdB}
@@ -1509,12 +1511,12 @@
 										<div class="bracket-team {m.teamIdA === null ? 'tbd' : ''} {aIsWinner ? 'winner' : ''} {aIsLoser ? 'loser' : ''}">
 											{#if getSeed(m.teamIdA) !== null}<span class="bracket-seed">#{getSeed(m.teamIdA)}</span>{/if}
 											<span class="bracket-name {aIsWinner ? 'winner' : ''}">{getName(m.teamIdA) ?? 'TBD'}</span>
-											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{:else if r2?.week === pb.currentWeek && projMap.get(m.teamIdA)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdA)?.toFixed(1)}</span>{/if}
+											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{:else if curRoundIdx === 2 && projMap.get(m.teamIdA)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdA)?.toFixed(1)}</span>{/if}
 										</div>
 										<div class="bracket-team {m.teamIdB === null ? 'tbd' : ''} {bIsWinner ? 'winner' : ''} {bIsLoser ? 'loser' : ''}">
 											{#if getSeed(m.teamIdB) !== null}<span class="bracket-seed">#{getSeed(m.teamIdB)}</span>{/if}
 											<span class="bracket-name {bIsWinner ? 'winner' : ''}">{getName(m.teamIdB) ?? 'TBD'}</span>
-											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{:else if r2?.week === pb.currentWeek && projMap.get(m.teamIdB)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdB)?.toFixed(1)}</span>{/if}
+											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{:else if curRoundIdx === 2 && projMap.get(m.teamIdB)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdB)?.toFixed(1)}</span>{/if}
 										</div>
 									</div>
 								{/each}
@@ -2247,7 +2249,7 @@
 
 			{#if playoffBracket}
 				{@const pb = playoffBracket}
-				{@const curRoundIdx = pb.rounds.findIndex(r => r.week === pb.currentWeek)}
+				{@const curRoundIdx = pb.rounds.findIndex(r => pb.currentWeek >= r.week && pb.currentWeek <= (r.weekEnd ?? r.week))}
 				{@const r0 = pb.rounds[0]}
 				{@const r1 = pb.rounds[1]}
 				{@const r2 = pb.rounds[2]}
@@ -2260,7 +2262,7 @@
 						<div class="bracket-rounds">
 							{#if r0}
 							<div class="bracket-round">
-								<div class="bracket-round-label">Wk {r0.week}</div>
+								<div class="bracket-round-label">Wk {r0.week}{r0.weekEnd ? `+${r0.weekEnd}` : ''}</div>
 								{#each r0.matchups.slice(0,2) as m}
 									{@const aIsWinner = m.winner !== null && m.winner === m.teamIdA}
 									{@const bIsWinner = m.winner !== null && m.winner === m.teamIdB}
@@ -2271,12 +2273,12 @@
 										<div class="bracket-team {aIsWinner ? 'winner' : ''} {aIsLoser ? 'loser' : ''}">
 											<span class="bracket-seed">#{getSeed(m.teamIdA)}</span>
 											<span class="bracket-name {aIsWinner ? 'winner' : ''}">{getName(m.teamIdA) ?? 'TBD'}</span>
-											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{:else if r0?.week === pb.currentWeek && projMap.get(m.teamIdA)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdA)?.toFixed(1)}</span>{/if}
+											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{:else if curRoundIdx === 0 && projMap.get(m.teamIdA)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdA)?.toFixed(1)}</span>{/if}
 										</div>
 										<div class="bracket-team {bIsWinner ? 'winner' : ''} {bIsLoser ? 'loser' : ''}">
 											<span class="bracket-seed">#{getSeed(m.teamIdB)}</span>
 											<span class="bracket-name {bIsWinner ? 'winner' : ''}">{getName(m.teamIdB) ?? 'TBD'}</span>
-											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{:else if r0?.week === pb.currentWeek && projMap.get(m.teamIdB)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdB)?.toFixed(1)}</span>{/if}
+											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{:else if curRoundIdx === 0 && projMap.get(m.teamIdB)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdB)?.toFixed(1)}</span>{/if}
 										</div>
 									</div>
 								{/each}
@@ -2284,7 +2286,7 @@
 							{/if}
 							{#if r1}
 							<div class="bracket-round">
-								<div class="bracket-round-label">Wk {r1.week}</div>
+								<div class="bracket-round-label">Wk {r1.week}{r1.weekEnd ? `+${r1.weekEnd}` : ''}</div>
 								{#each r1.matchups.slice(0,3) as m}
 									{@const aIsWinner = m.winner !== null && m.winner === m.teamIdA}
 									{@const bIsWinner = m.winner !== null && m.winner === m.teamIdB}
@@ -2295,12 +2297,12 @@
 										<div class="bracket-team {m.teamIdA === null ? 'tbd' : ''} {aIsWinner ? 'winner' : ''} {aIsLoser ? 'loser' : ''}">
 											{#if getSeed(m.teamIdA) !== null}<span class="bracket-seed">#{getSeed(m.teamIdA)}</span>{/if}
 											<span class="bracket-name {aIsWinner ? 'winner' : ''}">{getName(m.teamIdA) ?? 'TBD'}</span>
-											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{:else if r1?.week === pb.currentWeek && projMap.get(m.teamIdA)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdA)?.toFixed(1)}</span>{/if}
+											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{:else if curRoundIdx === 1 && projMap.get(m.teamIdA)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdA)?.toFixed(1)}</span>{/if}
 										</div>
 										<div class="bracket-team {m.teamIdB === null ? 'tbd' : ''} {bIsWinner ? 'winner' : ''} {bIsLoser ? 'loser' : ''}">
 											{#if getSeed(m.teamIdB) !== null}<span class="bracket-seed">#{getSeed(m.teamIdB)}</span>{/if}
 											<span class="bracket-name {bIsWinner ? 'winner' : ''}">{getName(m.teamIdB) ?? 'TBD'}</span>
-											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{:else if r1?.week === pb.currentWeek && projMap.get(m.teamIdB)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdB)?.toFixed(1)}</span>{/if}
+											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{:else if curRoundIdx === 1 && projMap.get(m.teamIdB)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdB)?.toFixed(1)}</span>{/if}
 										</div>
 									</div>
 								{/each}
@@ -2308,7 +2310,7 @@
 							{/if}
 							{#if r2}
 							<div class="bracket-round">
-								<div class="bracket-round-label">Wk {r2.week}</div>
+								<div class="bracket-round-label">Wk {r2.week}{r2.weekEnd ? `+${r2.weekEnd}` : ''}</div>
 								{#each r2.matchups.slice(0,2) as m}
 									{@const aIsWinner = m.winner !== null && m.winner === m.teamIdA}
 									{@const bIsWinner = m.winner !== null && m.winner === m.teamIdB}
@@ -2319,12 +2321,12 @@
 										<div class="bracket-team {m.teamIdA === null ? 'tbd' : ''} {aIsWinner ? 'winner' : ''} {aIsLoser ? 'loser' : ''}">
 											{#if getSeed(m.teamIdA) !== null}<span class="bracket-seed">#{getSeed(m.teamIdA)}</span>{/if}
 											<span class="bracket-name {aIsWinner ? 'winner' : ''}">{getName(m.teamIdA) ?? 'TBD'}</span>
-											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{:else if r2?.week === pb.currentWeek && projMap.get(m.teamIdA)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdA)?.toFixed(1)}</span>{/if}
+											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{:else if curRoundIdx === 2 && projMap.get(m.teamIdA)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdA)?.toFixed(1)}</span>{/if}
 										</div>
 										<div class="bracket-team {m.teamIdB === null ? 'tbd' : ''} {bIsWinner ? 'winner' : ''} {bIsLoser ? 'loser' : ''}">
 											{#if getSeed(m.teamIdB) !== null}<span class="bracket-seed">#{getSeed(m.teamIdB)}</span>{/if}
 											<span class="bracket-name {bIsWinner ? 'winner' : ''}">{getName(m.teamIdB) ?? 'TBD'}</span>
-											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{:else if r2?.week === pb.currentWeek && projMap.get(m.teamIdB)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdB)?.toFixed(1)}</span>{/if}
+											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{:else if curRoundIdx === 2 && projMap.get(m.teamIdB)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdB)?.toFixed(1)}</span>{/if}
 										</div>
 									</div>
 								{/each}
@@ -2339,7 +2341,7 @@
 						<div class="bracket-rounds">
 							{#if r0}
 							<div class="bracket-round">
-								<div class="bracket-round-label">Wk {r0.week}</div>
+								<div class="bracket-round-label">Wk {r0.week}{r0.weekEnd ? `+${r0.weekEnd}` : ''}</div>
 								{#each r0.matchups.slice(2,4) as m}
 									{@const aIsWinner = m.winner !== null && m.winner === m.teamIdA}
 									{@const bIsWinner = m.winner !== null && m.winner === m.teamIdB}
@@ -2350,12 +2352,12 @@
 										<div class="bracket-team {aIsWinner ? 'winner' : ''} {aIsLoser ? 'loser' : ''}">
 											<span class="bracket-seed">#{getSeed(m.teamIdA)}</span>
 											<span class="bracket-name {aIsWinner ? 'winner' : ''}">{getName(m.teamIdA) ?? 'TBD'}</span>
-											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{:else if r0?.week === pb.currentWeek && projMap.get(m.teamIdA)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdA)?.toFixed(1)}</span>{/if}
+											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{:else if curRoundIdx === 0 && projMap.get(m.teamIdA)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdA)?.toFixed(1)}</span>{/if}
 										</div>
 										<div class="bracket-team {bIsWinner ? 'winner' : ''} {bIsLoser ? 'loser' : ''}">
 											<span class="bracket-seed">#{getSeed(m.teamIdB)}</span>
 											<span class="bracket-name {bIsWinner ? 'winner' : ''}">{getName(m.teamIdB) ?? 'TBD'}</span>
-											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{:else if r0?.week === pb.currentWeek && projMap.get(m.teamIdB)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdB)?.toFixed(1)}</span>{/if}
+											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{:else if curRoundIdx === 0 && projMap.get(m.teamIdB)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdB)?.toFixed(1)}</span>{/if}
 										</div>
 									</div>
 								{/each}
@@ -2363,7 +2365,7 @@
 							{/if}
 							{#if r1}
 							<div class="bracket-round">
-								<div class="bracket-round-label">Wk {r1.week}</div>
+								<div class="bracket-round-label">Wk {r1.week}{r1.weekEnd ? `+${r1.weekEnd}` : ''}</div>
 								{#each r1.matchups.slice(3,6) as m}
 									{@const aIsWinner = m.winner !== null && m.winner === m.teamIdA}
 									{@const bIsWinner = m.winner !== null && m.winner === m.teamIdB}
@@ -2374,12 +2376,12 @@
 										<div class="bracket-team {m.teamIdA === null ? 'tbd' : ''} {aIsWinner ? 'winner' : ''} {aIsLoser ? 'loser' : ''}">
 											{#if getSeed(m.teamIdA) !== null}<span class="bracket-seed">#{getSeed(m.teamIdA)}</span>{/if}
 											<span class="bracket-name {aIsWinner ? 'winner' : ''}">{getName(m.teamIdA) ?? 'TBD'}</span>
-											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{:else if r1?.week === pb.currentWeek && projMap.get(m.teamIdA)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdA)?.toFixed(1)}</span>{/if}
+											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{:else if curRoundIdx === 1 && projMap.get(m.teamIdA)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdA)?.toFixed(1)}</span>{/if}
 										</div>
 										<div class="bracket-team {m.teamIdB === null ? 'tbd' : ''} {bIsWinner ? 'winner' : ''} {bIsLoser ? 'loser' : ''}">
 											{#if getSeed(m.teamIdB) !== null}<span class="bracket-seed">#{getSeed(m.teamIdB)}</span>{/if}
 											<span class="bracket-name {bIsWinner ? 'winner' : ''}">{getName(m.teamIdB) ?? 'TBD'}</span>
-											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{:else if r1?.week === pb.currentWeek && projMap.get(m.teamIdB)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdB)?.toFixed(1)}</span>{/if}
+											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{:else if curRoundIdx === 1 && projMap.get(m.teamIdB)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdB)?.toFixed(1)}</span>{/if}
 										</div>
 									</div>
 								{/each}
@@ -2387,7 +2389,7 @@
 							{/if}
 							{#if r2}
 							<div class="bracket-round">
-								<div class="bracket-round-label">Wk {r2.week}</div>
+								<div class="bracket-round-label">Wk {r2.week}{r2.weekEnd ? `+${r2.weekEnd}` : ''}</div>
 								{#each r2.matchups.slice(2,4) as m}
 									{@const aIsWinner = m.winner !== null && m.winner === m.teamIdA}
 									{@const bIsWinner = m.winner !== null && m.winner === m.teamIdB}
@@ -2398,12 +2400,12 @@
 										<div class="bracket-team {m.teamIdA === null ? 'tbd' : ''} {aIsWinner ? 'winner' : ''} {aIsLoser ? 'loser' : ''}">
 											{#if getSeed(m.teamIdA) !== null}<span class="bracket-seed">#{getSeed(m.teamIdA)}</span>{/if}
 											<span class="bracket-name {aIsWinner ? 'winner' : ''}">{getName(m.teamIdA) ?? 'TBD'}</span>
-											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{:else if r2?.week === pb.currentWeek && projMap.get(m.teamIdA)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdA)?.toFixed(1)}</span>{/if}
+											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{:else if curRoundIdx === 2 && projMap.get(m.teamIdA)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdA)?.toFixed(1)}</span>{/if}
 										</div>
 										<div class="bracket-team {m.teamIdB === null ? 'tbd' : ''} {bIsWinner ? 'winner' : ''} {bIsLoser ? 'loser' : ''}">
 											{#if getSeed(m.teamIdB) !== null}<span class="bracket-seed">#{getSeed(m.teamIdB)}</span>{/if}
 											<span class="bracket-name {bIsWinner ? 'winner' : ''}">{getName(m.teamIdB) ?? 'TBD'}</span>
-											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{:else if r2?.week === pb.currentWeek && projMap.get(m.teamIdB)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdB)?.toFixed(1)}</span>{/if}
+											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{:else if curRoundIdx === 2 && projMap.get(m.teamIdB)}<span class="bracket-score bracket-proj">PROJ: {projMap.get(m.teamIdB)?.toFixed(1)}</span>{/if}
 										</div>
 									</div>
 								{/each}

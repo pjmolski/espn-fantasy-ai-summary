@@ -14,15 +14,17 @@ export interface BracketMatchup {
 
 export interface PlayoffRound {
 	week: number;
+	weekEnd?: number;      // set when the round spans multiple scoring periods (e.g. 2-week championship)
 	onVacation: number[]; // teamIds on bye / vacation this round
 	matchups: BracketMatchup[];
 }
 
 export interface PlayoffBracketState {
-	seeds: Map<number, number>;     // teamId → seed 1-12
+	seeds: Map<number, number>;     // teamId → seed
 	teamBySeed: Map<number, number>; // seed → teamId
 	rounds: PlayoffRound[];
 	regularSeasonWeeks: number;
+	numTeams: number;
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -35,6 +37,7 @@ function getTeamScore(doc: WeeklyMatchupDoc, teamId: number): number | null {
 	return null;
 }
 
+/** Single-week matchup. */
 function bm(
 	teamA: number | null,
 	teamB: number | null,
@@ -46,6 +49,35 @@ function bm(
 	const scoreB = (doc && teamB !== null) ? getTeamScore(doc, teamB) : null;
 	let winner: number | null = null;
 	if (teamA !== null && teamB !== null && scoreA !== null && scoreB !== null) {
+		winner = scoreA > scoreB ? teamA : teamB;
+	}
+	return { teamIdA: teamA, teamIdB: teamB, scoreA, scoreB, winner, placesAtStake: places, label };
+}
+
+/**
+ * Two-week accumulated matchup (MFFFL championship round).
+ * Scores are summed across both docs. Winner is determined once doc2 is present
+ * and both teams have scores in it (i.e. week 2 has at least started).
+ */
+function bm2(
+	teamA: number | null,
+	teamB: number | null,
+	doc1: WeeklyMatchupDoc | undefined,
+	doc2: WeeklyMatchupDoc | undefined,
+	places: [number, number],
+	label: string
+): BracketMatchup {
+	const a1 = (doc1 && teamA !== null) ? getTeamScore(doc1, teamA) : null;
+	const b1 = (doc1 && teamB !== null) ? getTeamScore(doc1, teamB) : null;
+	const a2 = (doc2 && teamA !== null) ? getTeamScore(doc2, teamA) : null;
+	const b2 = (doc2 && teamB !== null) ? getTeamScore(doc2, teamB) : null;
+
+	const scoreA = (a1 !== null || a2 !== null) ? (a1 ?? 0) + (a2 ?? 0) : null;
+	const scoreB = (b1 !== null || b2 !== null) ? (b1 ?? 0) + (b2 ?? 0) : null;
+
+	// Only declare a winner when week 2 scores are present (even if in-progress)
+	let winner: number | null = null;
+	if (teamA !== null && teamB !== null && scoreA !== null && scoreB !== null && doc2) {
 		winner = scoreA > scoreB ? teamA : teamB;
 	}
 	return { teamIdA: teamA, teamIdB: teamB, scoreA, scoreB, winner, placesAtStake: places, label };
@@ -93,43 +125,30 @@ function computePlayoffSeeds(
 // ─── Bracket computation ──────────────────────────────────────────────────────
 
 /**
- * Compute the full playoff bracket for a 12-team league with the custom
- * Chumpionship losers bracket.
+ * 12-team league (Hoboken Diaspora).
  *
- * Bracket structure (3 playoff weeks):
+ * R1 (1 wk):  Byes: 1,2,7,8
+ *   Playoff:    #3 vs #6 · #4 vs #5
+ *   Consolation: #9 vs #12 · #10 vs #11
  *
- * Week 1 (R1):  Byes: 1,2,7,8
- *   Winners: #3 vs #6 · #4 vs #5
- *   Losers:  #9 vs #12 · #10 vs #11
+ * R2 (1 wk):  No byes
+ *   W-Semis:  #1 vs W(4v5) · #2 vs W(3v6)
+ *   5/6 Game: L(3v6) vs L(4v5)
+ *   L-Semis:  #7 vs W(10v11) · #8 vs W(9v12)
+ *   11/12 Game: L(9v12) vs L(10v11)
  *
- * Week 2 (R2):  No byes
- *   W-Semis:  #1 vs W(4v5) · #2 vs W(3v6)  → advance to Championship
- *   5/6 Game: L(3v6) vs L(4v5)             → clinch 5th/6th (vacation R3)
- *   L-Semis:  #7 vs W(10v11) · #8 vs W(9v12) → advance to Chumpionship
- *   11/12 Game: L(9v12) vs L(10v11)         → clinch 11th/12th (vacation R3)
- *
- * Week 3 (R3):  Vacation: 5th, 6th, 11th, 12th
- *   Championship: W(S1) vs W(S2)   → 1st / 2nd
- *   3rd Place:    L(S1) vs L(S2)   → 3rd / 4th
- *   Chumpionship: W(CS1) vs W(CS2) → 7th / 8th
- *   9/10 Place:   L(CS1) vs L(CS2) → 9th / 10th
+ * R3 (1 wk):  Vacation: 5th, 6th, 11th, 12th
+ *   Championship · 3rd Place · Chumpionship · 9th/10th
  */
-export function computePlayoffBracket(
-	allDocs: WeeklyMatchupDoc[],
-	seasonDoc: SeasonDoc
-): PlayoffBracketState {
-	const regularSeasonWeeks = seasonDoc.settings.regularSeasonWeeks;
-	const regularDocs = allDocs.filter((d) => !d.isPlayoff);
-	const playoffDocs = allDocs
-		.filter((d) => d.isPlayoff)
-		.sort((a, b) => a.scoringPeriodId - b.scoringPeriodId);
-
-	const { seeds, teamBySeed } = computePlayoffSeeds(regularDocs, seasonDoc);
+function computePlayoffBracket12Team(
+	playoffDocs: WeeklyMatchupDoc[],
+	seeds: Map<number, number>,
+	teamBySeed: Map<number, number>,
+	regularSeasonWeeks: number
+): PlayoffRound[] {
 	const s = (seed: number) => teamBySeed.get(seed) ?? 0;
-
 	const rounds: PlayoffRound[] = [];
 
-	// ── Round 1 — always generated (future weeks have null scores) ────────────
 	const r1 = playoffDocs[0];
 	const r1Week = r1?.scoringPeriodId ?? (regularSeasonWeeks + 1);
 	const r1Matchups: BracketMatchup[] = [
@@ -140,7 +159,6 @@ export function computePlayoffBracket(
 	];
 	rounds.push({ week: r1Week, onVacation: [s(1), s(2), s(7), s(8)], matchups: r1Matchups });
 
-	// ── Round 2 — always generated ────────────────────────────────────────────
 	const r2 = playoffDocs[1];
 	const r2Week = r2?.scoringPeriodId ?? (r1Week + 1);
 	const [m3v6, m4v5, m9v12, m10v11] = r1Matchups;
@@ -148,43 +166,114 @@ export function computePlayoffBracket(
 		week: r2Week,
 		onVacation: [],
 		matchups: [
-			bm(s(1),          m4v5.winner,  r2, [1, 4],  'Semi: #1 vs W(#4/#5)'),
-			bm(s(2),          m3v6.winner,  r2, [1, 4],  'Semi: #2 vs W(#3/#6)'),
-			bm(loser(m4v5),   loser(m3v6),  r2, [5, 6],  '5th/6th Place'),
-			bm(s(7),          m10v11.winner, r2, [7, 10], 'Chump Semi: #7 vs W(#10/#11)'),
-			bm(s(8),          m9v12.winner,  r2, [7, 10], 'Chump Semi: #8 vs W(#9/#12)'),
+			bm(s(1),          m4v5.winner,   r2, [1, 4],   'Semi: #1 vs W(#4/#5)'),
+			bm(s(2),          m3v6.winner,   r2, [1, 4],   'Semi: #2 vs W(#3/#6)'),
+			bm(loser(m4v5),   loser(m3v6),   r2, [5, 6],   '5th/6th Place'),
+			bm(s(7),          m10v11.winner, r2, [7, 10],  'Chump Semi: #7 vs W(#10/#11)'),
+			bm(s(8),          m9v12.winner,  r2, [7, 10],  'Chump Semi: #8 vs W(#9/#12)'),
 			bm(loser(m9v12),  loser(m10v11), r2, [11, 12], '11th/12th Place'),
 		]
 	});
 
-	// ── Round 3 — always generated ────────────────────────────────────────────
 	const r3 = playoffDocs[2];
 	const r3Week = r3?.scoringPeriodId ?? (r2Week + 1);
 	const [mS1, mS2, m5v6, mCS1, mCS2, m11v12] = rounds[1].matchups;
 	const vacation: number[] = [];
 	const w5 = m5v6.winner; const l6 = loser(m5v6);
 	const w11 = m11v12.winner; const l12 = loser(m11v12);
-	if (w5) vacation.push(w5);
-	if (l6) vacation.push(l6);
-	if (w11) vacation.push(w11);
-	if (l12) vacation.push(l12);
+	if (w5) vacation.push(w5); if (l6) vacation.push(l6);
+	if (w11) vacation.push(w11); if (l12) vacation.push(l12);
 	rounds.push({
 		week: r3Week,
 		onVacation: vacation,
 		matchups: [
-			bm(mS1.winner,  mS2.winner,  r3, [1, 2], 'Championship 🏆'),
-			bm(loser(mS1),  loser(mS2),  r3, [3, 4], '3rd Place'),
-			bm(mCS1.winner, mCS2.winner, r3, [7, 8], 'Chumpionship 🚽'),
+			bm(mS1.winner,  mS2.winner,  r3, [1, 2],  'Championship 🏆'),
+			bm(loser(mS1),  loser(mS2),  r3, [3, 4],  '3rd Place'),
+			bm(mCS1.winner, mCS2.winner, r3, [7, 8],  'Chumpionship 🚽'),
 			bm(loser(mCS1), loser(mCS2), r3, [9, 10], '9th/10th Place'),
 		]
 	});
-	return { seeds, teamBySeed, rounds, regularSeasonWeeks };
+
+	return rounds;
 }
 
-/** Get the bracket round for a specific week, or null if not a playoff week. */
+/**
+ * 8-team league (MFFFL).
+ *
+ * R1 (1 wk, no byes):
+ *   Playoff:     #1 vs #4 · #2 vs #3
+ *   Consolation: #5 vs #8 · #6 vs #7
+ *
+ * Championship (2 combined wks):
+ *   Playoff:     W(1v4) vs W(2v3) → 1st/2nd  ·  L(1v4) vs L(2v3) → 3rd/4th
+ *   Consolation: W(5v8) vs W(6v7) → 5th/6th  ·  L(5v8) vs L(6v7) → 7th/8th
+ */
+function computePlayoffBracket8Team(
+	playoffDocs: WeeklyMatchupDoc[],
+	seeds: Map<number, number>,
+	teamBySeed: Map<number, number>,
+	regularSeasonWeeks: number
+): PlayoffRound[] {
+	const s = (seed: number) => teamBySeed.get(seed) ?? 0;
+	const rounds: PlayoffRound[] = [];
+
+	const r1 = playoffDocs[0];
+	const r1Week = r1?.scoringPeriodId ?? (regularSeasonWeeks + 1);
+	const r1Matchups: BracketMatchup[] = [
+		bm(s(1), s(4), r1, [1, 4], '#1 vs #4'),
+		bm(s(2), s(3), r1, [2, 3], '#2 vs #3'),
+		bm(s(5), s(8), r1, [5, 8], '#5 vs #8'),
+		bm(s(6), s(7), r1, [6, 7], '#6 vs #7'),
+	];
+	rounds.push({ week: r1Week, onVacation: [], matchups: r1Matchups });
+
+	// Championship: 2 consecutive scoring periods combined
+	const champDoc1 = playoffDocs[1];
+	const champDoc2 = playoffDocs[2];
+	const champWeek    = champDoc1?.scoringPeriodId ?? (r1Week + 1);
+	const champWeekEnd = champDoc2?.scoringPeriodId ?? (champWeek + 1);
+
+	const [m1v4, m2v3, m5v8, m6v7] = r1Matchups;
+	rounds.push({
+		week: champWeek,
+		weekEnd: champWeekEnd,
+		onVacation: [],
+		matchups: [
+			bm2(m1v4.winner,  m2v3.winner,  champDoc1, champDoc2, [1, 2], 'Championship 🏆'),
+			bm2(loser(m1v4),  loser(m2v3),  champDoc1, champDoc2, [3, 4], '3rd Place'),
+			bm2(m5v8.winner,  m6v7.winner,  champDoc1, champDoc2, [5, 6], 'Chumpionship 🚽'),
+			bm2(loser(m5v8),  loser(m6v7),  champDoc1, champDoc2, [7, 8], '7th/8th Place'),
+		]
+	});
+
+	return rounds;
+}
+
+/** Main entry point — dispatches to the correct bracket format based on league size. */
+export function computePlayoffBracket(
+	allDocs: WeeklyMatchupDoc[],
+	seasonDoc: SeasonDoc
+): PlayoffBracketState {
+	const regularSeasonWeeks = seasonDoc.settings.regularSeasonWeeks;
+	const numTeams = seasonDoc.teamCount;
+	const regularDocs = allDocs.filter((d) => !d.isPlayoff);
+	const playoffDocs = allDocs
+		.filter((d) => d.isPlayoff)
+		.sort((a, b) => a.scoringPeriodId - b.scoringPeriodId);
+
+	const { seeds, teamBySeed } = computePlayoffSeeds(regularDocs, seasonDoc);
+
+	const rounds = numTeams === 8
+		? computePlayoffBracket8Team(playoffDocs, seeds, teamBySeed, regularSeasonWeeks)
+		: computePlayoffBracket12Team(playoffDocs, seeds, teamBySeed, regularSeasonWeeks);
+
+	return { seeds, teamBySeed, rounds, regularSeasonWeeks, numTeams };
+}
+
+/** Get the bracket round containing a specific scoring period (handles multi-week rounds). */
 export function getPlayoffRoundForWeek(
 	bracket: PlayoffBracketState,
 	week: number
 ): PlayoffRound | null {
-	return bracket.rounds.find((r) => r.week === week) ?? null;
+	return bracket.rounds.find((r) => week >= r.week && week <= (r.weekEnd ?? r.week)) ?? null;
 }

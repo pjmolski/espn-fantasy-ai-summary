@@ -400,9 +400,11 @@ export async function load({ url }) {
 			const previewPlayoffBracket = bracket ? {
 				currentWeek: target.scoringPeriodId,
 				regularSeasonWeeks: bracket.regularSeasonWeeks,
+				numTeams: bracket.numTeams,
 				seeds: Object.fromEntries(bracket.seeds) as Record<string, number>,
 				rounds: bracket.rounds.map(r => ({
 					week: r.week,
+					weekEnd: r.weekEnd,
 					onVacation: r.onVacation,
 					matchups: r.matchups.map(m => ({
 						teamIdA: m.teamIdA,
@@ -530,9 +532,11 @@ export async function load({ url }) {
 		const playoffBracket = bracket ? {
 			currentWeek: target.scoringPeriodId,
 			regularSeasonWeeks: bracket.regularSeasonWeeks,
+			numTeams: bracket.numTeams,
 			seeds: Object.fromEntries(bracket.seeds) as Record<string, number>,
 			rounds: bracket.rounds.map(r => ({
 				week: r.week,
+				weekEnd: r.weekEnd,
 				onVacation: r.onVacation,
 				matchups: r.matchups.map(m => ({
 					teamIdA: m.teamIdA,
