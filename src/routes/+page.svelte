@@ -2224,6 +2224,164 @@
 				<span class="section-chevron {matchupsOpen ? 'open' : ''}"></span>
 			</h2>
 			{#if matchupsOpen}
+
+			{#if playoffBracket}
+				{@const pb = playoffBracket}
+				{@const curRoundIdx = pb.rounds.findIndex(r => r.week === pb.currentWeek)}
+				{@const r0 = pb.rounds[0]}
+				{@const r1 = pb.rounds[1]}
+				{@const r2 = pb.rounds[2]}
+				{@const getSeed = (tid: number | null) => tid !== null ? (pb.seeds[String(tid)] ?? '?') : null}
+				{@const getName = (tid: number | null) => tid !== null ? (pb.teamInfo[String(tid)]?.name ?? 'Team ' + tid) : null}
+				<div class="playoff-brackets">
+					<!-- Championship Bracket (seeds 1-6) -->
+					<div class="bracket-half">
+						<div class="bracket-half-title">🏆 Championship Bracket</div>
+						<div class="bracket-rounds">
+							{#if r0}
+							<div class="bracket-round">
+								<div class="bracket-round-label">Wk {r0.week}</div>
+								{#each r0.matchups.slice(0,2) as m}
+									{@const aIsWinner = m.winner !== null && m.winner === m.teamIdA}
+									{@const bIsWinner = m.winner !== null && m.winner === m.teamIdB}
+									<div class="bracket-matchup {curRoundIdx === 0 ? 'current-round' : ''}">
+										<div class="bracket-game-label">{m.label}</div>
+										<div class="bracket-team {aIsWinner ? 'winner' : ''}">
+											<span class="bracket-seed">#{getSeed(m.teamIdA)}</span>
+											<span class="bracket-name {aIsWinner ? 'winner' : ''}">{getName(m.teamIdA) ?? 'TBD'}</span>
+											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{/if}
+										</div>
+										<div class="bracket-team {bIsWinner ? 'winner' : ''}">
+											<span class="bracket-seed">#{getSeed(m.teamIdB)}</span>
+											<span class="bracket-name {bIsWinner ? 'winner' : ''}">{getName(m.teamIdB) ?? 'TBD'}</span>
+											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{/if}
+										</div>
+									</div>
+								{/each}
+							</div>
+							{/if}
+							{#if r1}
+							<div class="bracket-round">
+								<div class="bracket-round-label">Wk {r1.week}</div>
+								{#each r1.matchups.slice(0,3) as m}
+									{@const aIsWinner = m.winner !== null && m.winner === m.teamIdA}
+									{@const bIsWinner = m.winner !== null && m.winner === m.teamIdB}
+									<div class="bracket-matchup {curRoundIdx === 1 ? 'current-round' : ''}">
+										<div class="bracket-game-label">{m.label}</div>
+										<div class="bracket-team {m.teamIdA === null ? 'tbd' : ''} {aIsWinner ? 'winner' : ''}">
+											{#if getSeed(m.teamIdA) !== null}<span class="bracket-seed">#{getSeed(m.teamIdA)}</span>{/if}
+											<span class="bracket-name {aIsWinner ? 'winner' : ''}">{getName(m.teamIdA) ?? 'TBD'}</span>
+											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{/if}
+										</div>
+										<div class="bracket-team {m.teamIdB === null ? 'tbd' : ''} {bIsWinner ? 'winner' : ''}">
+											{#if getSeed(m.teamIdB) !== null}<span class="bracket-seed">#{getSeed(m.teamIdB)}</span>{/if}
+											<span class="bracket-name {bIsWinner ? 'winner' : ''}">{getName(m.teamIdB) ?? 'TBD'}</span>
+											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{/if}
+										</div>
+									</div>
+								{/each}
+							</div>
+							{/if}
+							{#if r2}
+							<div class="bracket-round">
+								<div class="bracket-round-label">Wk {r2.week}</div>
+								{#each r2.matchups.slice(0,2) as m}
+									{@const aIsWinner = m.winner !== null && m.winner === m.teamIdA}
+									{@const bIsWinner = m.winner !== null && m.winner === m.teamIdB}
+									<div class="bracket-matchup {curRoundIdx === 2 ? 'current-round' : ''}">
+										<div class="bracket-game-label">{m.label}</div>
+										<div class="bracket-team {m.teamIdA === null ? 'tbd' : ''} {aIsWinner ? 'winner' : ''}">
+											{#if getSeed(m.teamIdA) !== null}<span class="bracket-seed">#{getSeed(m.teamIdA)}</span>{/if}
+											<span class="bracket-name {aIsWinner ? 'winner' : ''}">{getName(m.teamIdA) ?? 'TBD'}</span>
+											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{/if}
+										</div>
+										<div class="bracket-team {m.teamIdB === null ? 'tbd' : ''} {bIsWinner ? 'winner' : ''}">
+											{#if getSeed(m.teamIdB) !== null}<span class="bracket-seed">#{getSeed(m.teamIdB)}</span>{/if}
+											<span class="bracket-name {bIsWinner ? 'winner' : ''}">{getName(m.teamIdB) ?? 'TBD'}</span>
+											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{/if}
+										</div>
+									</div>
+								{/each}
+							</div>
+							{/if}
+						</div>
+					</div>
+					<div class="bracket-divider"></div>
+					<!-- Consolation Bracket (seeds 7-12) -->
+					<div class="bracket-half">
+						<div class="bracket-half-title">💀 Consolation Bracket</div>
+						<div class="bracket-rounds">
+							{#if r0}
+							<div class="bracket-round">
+								<div class="bracket-round-label">Wk {r0.week}</div>
+								{#each r0.matchups.slice(2,4) as m}
+									{@const aIsWinner = m.winner !== null && m.winner === m.teamIdA}
+									{@const bIsWinner = m.winner !== null && m.winner === m.teamIdB}
+									<div class="bracket-matchup {curRoundIdx === 0 ? 'current-round' : ''}">
+										<div class="bracket-game-label">{m.label}</div>
+										<div class="bracket-team {aIsWinner ? 'winner' : ''}">
+											<span class="bracket-seed">#{getSeed(m.teamIdA)}</span>
+											<span class="bracket-name {aIsWinner ? 'winner' : ''}">{getName(m.teamIdA) ?? 'TBD'}</span>
+											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{/if}
+										</div>
+										<div class="bracket-team {bIsWinner ? 'winner' : ''}">
+											<span class="bracket-seed">#{getSeed(m.teamIdB)}</span>
+											<span class="bracket-name {bIsWinner ? 'winner' : ''}">{getName(m.teamIdB) ?? 'TBD'}</span>
+											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{/if}
+										</div>
+									</div>
+								{/each}
+							</div>
+							{/if}
+							{#if r1}
+							<div class="bracket-round">
+								<div class="bracket-round-label">Wk {r1.week}</div>
+								{#each r1.matchups.slice(3,6) as m}
+									{@const aIsWinner = m.winner !== null && m.winner === m.teamIdA}
+									{@const bIsWinner = m.winner !== null && m.winner === m.teamIdB}
+									<div class="bracket-matchup {curRoundIdx === 1 ? 'current-round' : ''}">
+										<div class="bracket-game-label">{m.label}</div>
+										<div class="bracket-team {m.teamIdA === null ? 'tbd' : ''} {aIsWinner ? 'winner' : ''}">
+											{#if getSeed(m.teamIdA) !== null}<span class="bracket-seed">#{getSeed(m.teamIdA)}</span>{/if}
+											<span class="bracket-name {aIsWinner ? 'winner' : ''}">{getName(m.teamIdA) ?? 'TBD'}</span>
+											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{/if}
+										</div>
+										<div class="bracket-team {m.teamIdB === null ? 'tbd' : ''} {bIsWinner ? 'winner' : ''}">
+											{#if getSeed(m.teamIdB) !== null}<span class="bracket-seed">#{getSeed(m.teamIdB)}</span>{/if}
+											<span class="bracket-name {bIsWinner ? 'winner' : ''}">{getName(m.teamIdB) ?? 'TBD'}</span>
+											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{/if}
+										</div>
+									</div>
+								{/each}
+							</div>
+							{/if}
+							{#if r2}
+							<div class="bracket-round">
+								<div class="bracket-round-label">Wk {r2.week}</div>
+								{#each r2.matchups.slice(2,4) as m}
+									{@const aIsWinner = m.winner !== null && m.winner === m.teamIdA}
+									{@const bIsWinner = m.winner !== null && m.winner === m.teamIdB}
+									<div class="bracket-matchup {curRoundIdx === 2 ? 'current-round' : ''}">
+										<div class="bracket-game-label">{m.label}</div>
+										<div class="bracket-team {m.teamIdA === null ? 'tbd' : ''} {aIsWinner ? 'winner' : ''}">
+											{#if getSeed(m.teamIdA) !== null}<span class="bracket-seed">#{getSeed(m.teamIdA)}</span>{/if}
+											<span class="bracket-name {aIsWinner ? 'winner' : ''}">{getName(m.teamIdA) ?? 'TBD'}</span>
+											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{/if}
+										</div>
+										<div class="bracket-team {m.teamIdB === null ? 'tbd' : ''} {bIsWinner ? 'winner' : ''}">
+											{#if getSeed(m.teamIdB) !== null}<span class="bracket-seed">#{getSeed(m.teamIdB)}</span>{/if}
+											<span class="bracket-name {bIsWinner ? 'winner' : ''}">{getName(m.teamIdB) ?? 'TBD'}</span>
+											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{/if}
+										</div>
+									</div>
+								{/each}
+							</div>
+							{/if}
+						</div>
+					</div>
+				</div>
+			{/if}
+
 			{#each data.previewMatchups as pmatchup}
 				{@const isOptimal = showOptimal[pmatchup.matchupId] ?? false}
 				{@const isBenchOpen = benchOpen[pmatchup.matchupId] ?? false}

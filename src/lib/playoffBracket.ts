@@ -129,63 +129,55 @@ export function computePlayoffBracket(
 
 	const rounds: PlayoffRound[] = [];
 
-	// ── Round 1 ───────────────────────────────────────────────────────────────
+	// ── Round 1 — always generated (future weeks have null scores) ────────────
 	const r1 = playoffDocs[0];
-	if (r1) {
-		rounds.push({
-			week: r1.scoringPeriodId,
-			onVacation: [s(1), s(2), s(7), s(8)],
-			matchups: [
-				bm(s(3), s(6), r1, [3, 6], '#3 vs #6'),
-				bm(s(4), s(5), r1, [4, 5], '#4 vs #5'),
-				bm(s(9), s(12), r1, [9, 12], '#9 vs #12'),
-				bm(s(10), s(11), r1, [10, 11], '#10 vs #11'),
-			]
-		});
-	}
+	const r1Week = r1?.scoringPeriodId ?? (regularSeasonWeeks + 1);
+	const r1Matchups: BracketMatchup[] = [
+		bm(s(3), s(6), r1, [3, 6], '#3 vs #6'),
+		bm(s(4), s(5), r1, [4, 5], '#4 vs #5'),
+		bm(s(9), s(12), r1, [9, 12], '#9 vs #12'),
+		bm(s(10), s(11), r1, [10, 11], '#10 vs #11'),
+	];
+	rounds.push({ week: r1Week, onVacation: [s(1), s(2), s(7), s(8)], matchups: r1Matchups });
 
-	// ── Round 2 ───────────────────────────────────────────────────────────────
+	// ── Round 2 — always generated ────────────────────────────────────────────
 	const r2 = playoffDocs[1];
-	if (r2 && rounds[0]) {
-		const [m3v6, m4v5, m9v12, m10v11] = rounds[0].matchups;
-		rounds.push({
-			week: r2.scoringPeriodId,
-			onVacation: [],
-			matchups: [
-				bm(s(1),          m4v5.winner,  r2, [1, 4],  'Semi: #1 vs W(#4/#5)'),
-				bm(s(2),          m3v6.winner,  r2, [1, 4],  'Semi: #2 vs W(#3/#6)'),
-				bm(loser(m4v5),   loser(m3v6),  r2, [5, 6],  '5th/6th Place'),
-				bm(s(7),          m10v11.winner, r2, [7, 10], 'Chump Semi: #7 vs W(#10/#11)'),
-				bm(s(8),          m9v12.winner,  r2, [7, 10], 'Chump Semi: #8 vs W(#9/#12)'),
-				bm(loser(m9v12),  loser(m10v11), r2, [11, 12], '11th/12th Place'),
-			]
-		});
-	}
+	const r2Week = r2?.scoringPeriodId ?? (r1Week + 1);
+	const [m3v6, m4v5, m9v12, m10v11] = r1Matchups;
+	rounds.push({
+		week: r2Week,
+		onVacation: [],
+		matchups: [
+			bm(s(1),          m4v5.winner,  r2, [1, 4],  'Semi: #1 vs W(#4/#5)'),
+			bm(s(2),          m3v6.winner,  r2, [1, 4],  'Semi: #2 vs W(#3/#6)'),
+			bm(loser(m4v5),   loser(m3v6),  r2, [5, 6],  '5th/6th Place'),
+			bm(s(7),          m10v11.winner, r2, [7, 10], 'Chump Semi: #7 vs W(#10/#11)'),
+			bm(s(8),          m9v12.winner,  r2, [7, 10], 'Chump Semi: #8 vs W(#9/#12)'),
+			bm(loser(m9v12),  loser(m10v11), r2, [11, 12], '11th/12th Place'),
+		]
+	});
 
-	// ── Round 3 ───────────────────────────────────────────────────────────────
+	// ── Round 3 — always generated ────────────────────────────────────────────
 	const r3 = playoffDocs[2];
-	if (r3 && rounds[1]) {
-		const [mS1, mS2, m5v6, mCS1, mCS2, m11v12] = rounds[1].matchups;
-		const vacation: number[] = [];
-		const w5 = m5v6.winner; const l6 = loser(m5v6);
-		const w11 = m11v12.winner; const l12 = loser(m11v12);
-		if (w5) vacation.push(w5);
-		if (l6) vacation.push(l6);
-		if (w11) vacation.push(w11);
-		if (l12) vacation.push(l12);
-
-		rounds.push({
-			week: r3.scoringPeriodId,
-			onVacation: vacation,
-			matchups: [
-				bm(mS1.winner,  mS2.winner,  r3, [1, 2], 'Championship 🏆'),
-				bm(loser(mS1),  loser(mS2),  r3, [3, 4], '3rd Place'),
-				bm(mCS1.winner, mCS2.winner, r3, [7, 8], 'Chumpionship 🚽'),
-				bm(loser(mCS1), loser(mCS2), r3, [9, 10], '9th/10th Place'),
-			]
-		});
-	}
-
+	const r3Week = r3?.scoringPeriodId ?? (r2Week + 1);
+	const [mS1, mS2, m5v6, mCS1, mCS2, m11v12] = rounds[1].matchups;
+	const vacation: number[] = [];
+	const w5 = m5v6.winner; const l6 = loser(m5v6);
+	const w11 = m11v12.winner; const l12 = loser(m11v12);
+	if (w5) vacation.push(w5);
+	if (l6) vacation.push(l6);
+	if (w11) vacation.push(w11);
+	if (l12) vacation.push(l12);
+	rounds.push({
+		week: r3Week,
+		onVacation: vacation,
+		matchups: [
+			bm(mS1.winner,  mS2.winner,  r3, [1, 2], 'Championship 🏆'),
+			bm(loser(mS1),  loser(mS2),  r3, [3, 4], '3rd Place'),
+			bm(mCS1.winner, mCS2.winner, r3, [7, 8], 'Chumpionship 🚽'),
+			bm(loser(mCS1), loser(mCS2), r3, [9, 10], '9th/10th Place'),
+		]
+	});
 	return { seeds, teamBySeed, rounds, regularSeasonWeeks };
 }
 
