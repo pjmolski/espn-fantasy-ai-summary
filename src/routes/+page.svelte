@@ -838,8 +838,8 @@
 	.vacation-card { background: #1e1e1e; border: 1px solid rgba(255,255,255,0.07); border-radius: 3px; padding: 8px 14px; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--dim); opacity: 0.75; }
 	/* Playoff bracket visualization */
 	.playoff-brackets { display: flex; flex-direction: column; gap: 0; margin-bottom: 28px; }
-	.bracket-half { width: 100%; }
-	.bracket-half-title { font-size: 10px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: var(--dim); opacity: 0.5; margin-bottom: 12px; }
+	.bracket-section { width: 100%; }
+	.bracket-section-title { font-size: 10px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: var(--dim); opacity: 0.5; margin-bottom: 12px; }
 	.bracket-rounds { display: flex; gap: 8px; align-items: flex-start; }
 	.bracket-round { display: flex; flex-direction: column; gap: 8px; flex: 1; }
 	.bracket-round-label { font-size: 9px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; color: var(--dim); opacity: 0.4; margin-bottom: 4px; text-align: center; }
@@ -1366,8 +1366,8 @@
 				{@const getName = (tid: number | null) => tid !== null ? (pb.teamInfo[String(tid)]?.name ?? 'Team ' + tid) : null}
 				<div class="playoff-brackets">
 					<!-- Championship Bracket (seeds 1-6) -->
-					<div class="bracket-half">
-						<div class="bracket-half-title">🔩 Championship Bracket</div>
+					<div class="bracket-section">
+						<div class="bracket-section-title">Championship Bracket</div>
 						<div class="bracket-rounds">
 							{#if r0}
 							<div class="bracket-round">
@@ -1378,7 +1378,7 @@
 									{@const aIsLoser = m.winner !== null && m.winner === m.teamIdB}
 									{@const bIsLoser = m.winner !== null && m.winner === m.teamIdA}
 									<div class="bracket-matchup {curRoundIdx === 0 ? 'current-round' : ''} {m.teamIdB !== null ? 'clickable' : ''}" onclick={() => scrollToBracketMatchup(m.teamIdA, m.teamIdB)}>
-										<div class="bracket-game-label">{m.label}</div>
+										<div class="bracket-game-label">🔩 {m.label}</div>
 										<div class="bracket-team {aIsWinner ? 'winner' : ''} {aIsLoser ? 'loser' : ''}">
 											<span class="bracket-seed">#{getSeed(m.teamIdA)}</span>
 											<span class="bracket-name {aIsWinner ? 'winner' : ''}">{getName(m.teamIdA) ?? 'TBD'}</span>
@@ -1402,7 +1402,7 @@
 									{@const aIsLoser = m.winner !== null && m.winner === m.teamIdB}
 									{@const bIsLoser = m.winner !== null && m.winner === m.teamIdA}
 									<div class="bracket-matchup {curRoundIdx === 1 ? 'current-round' : ''} {m.teamIdB !== null ? 'clickable' : ''}" onclick={() => scrollToBracketMatchup(m.teamIdA, m.teamIdB)}>
-										<div class="bracket-game-label">{m.label}</div>
+										<div class="bracket-game-label">🔩 {m.label}</div>
 										<div class="bracket-team {m.teamIdA === null ? 'tbd' : ''} {aIsWinner ? 'winner' : ''} {aIsLoser ? 'loser' : ''}">
 											{#if getSeed(m.teamIdA) !== null}<span class="bracket-seed">#{getSeed(m.teamIdA)}</span>{/if}
 											<span class="bracket-name {aIsWinner ? 'winner' : ''}">{getName(m.teamIdA) ?? 'TBD'}</span>
@@ -1426,7 +1426,7 @@
 									{@const aIsLoser = m.winner !== null && m.winner === m.teamIdB}
 									{@const bIsLoser = m.winner !== null && m.winner === m.teamIdA}
 									<div class="bracket-matchup {curRoundIdx === 2 ? 'current-round' : ''} {m.teamIdB !== null ? 'clickable' : ''}" onclick={() => scrollToBracketMatchup(m.teamIdA, m.teamIdB)}>
-										<div class="bracket-game-label">{m.label}</div>
+										<div class="bracket-game-label">🔩 {m.label}</div>
 										<div class="bracket-team {m.teamIdA === null ? 'tbd' : ''} {aIsWinner ? 'winner' : ''} {aIsLoser ? 'loser' : ''}">
 											{#if getSeed(m.teamIdA) !== null}<span class="bracket-seed">#{getSeed(m.teamIdA)}</span>{/if}
 											<span class="bracket-name {aIsWinner ? 'winner' : ''}">{getName(m.teamIdA) ?? 'TBD'}</span>
@@ -1445,8 +1445,8 @@
 					</div>
 					<div class="bracket-divider"></div>
 					<!-- Consolation Bracket (seeds 7-12) -->
-					<div class="bracket-half">
-						<div class="bracket-half-title">🪠 Consolation Bracket</div>
+					<div class="bracket-section">
+						<div class="bracket-section-title">Consolation Bracket</div>
 						<div class="bracket-rounds">
 							{#if r0}
 							<div class="bracket-round">
@@ -1457,7 +1457,7 @@
 									{@const aIsLoser = m.winner !== null && m.winner === m.teamIdB}
 									{@const bIsLoser = m.winner !== null && m.winner === m.teamIdA}
 									<div class="bracket-matchup {curRoundIdx === 0 ? 'current-round' : ''} {m.teamIdB !== null ? 'clickable' : ''}" onclick={() => scrollToBracketMatchup(m.teamIdA, m.teamIdB)}>
-										<div class="bracket-game-label">{m.label}</div>
+										<div class="bracket-game-label">🪠 {m.label}</div>
 										<div class="bracket-team {aIsWinner ? 'winner' : ''} {aIsLoser ? 'loser' : ''}">
 											<span class="bracket-seed">#{getSeed(m.teamIdA)}</span>
 											<span class="bracket-name {aIsWinner ? 'winner' : ''}">{getName(m.teamIdA) ?? 'TBD'}</span>
@@ -1481,7 +1481,7 @@
 									{@const aIsLoser = m.winner !== null && m.winner === m.teamIdB}
 									{@const bIsLoser = m.winner !== null && m.winner === m.teamIdA}
 									<div class="bracket-matchup {curRoundIdx === 1 ? 'current-round' : ''} {m.teamIdB !== null ? 'clickable' : ''}" onclick={() => scrollToBracketMatchup(m.teamIdA, m.teamIdB)}>
-										<div class="bracket-game-label">{m.label}</div>
+										<div class="bracket-game-label">🪠 {m.label}</div>
 										<div class="bracket-team {m.teamIdA === null ? 'tbd' : ''} {aIsWinner ? 'winner' : ''} {aIsLoser ? 'loser' : ''}">
 											{#if getSeed(m.teamIdA) !== null}<span class="bracket-seed">#{getSeed(m.teamIdA)}</span>{/if}
 											<span class="bracket-name {aIsWinner ? 'winner' : ''}">{getName(m.teamIdA) ?? 'TBD'}</span>
@@ -1505,7 +1505,7 @@
 									{@const aIsLoser = m.winner !== null && m.winner === m.teamIdB}
 									{@const bIsLoser = m.winner !== null && m.winner === m.teamIdA}
 									<div class="bracket-matchup {curRoundIdx === 2 ? 'current-round' : ''} {m.teamIdB !== null ? 'clickable' : ''}" onclick={() => scrollToBracketMatchup(m.teamIdA, m.teamIdB)}>
-										<div class="bracket-game-label">{m.label}</div>
+										<div class="bracket-game-label">🪠 {m.label}</div>
 										<div class="bracket-team {m.teamIdA === null ? 'tbd' : ''} {aIsWinner ? 'winner' : ''} {aIsLoser ? 'loser' : ''}">
 											{#if getSeed(m.teamIdA) !== null}<span class="bracket-seed">#{getSeed(m.teamIdA)}</span>{/if}
 											<span class="bracket-name {aIsWinner ? 'winner' : ''}">{getName(m.teamIdA) ?? 'TBD'}</span>
@@ -2255,8 +2255,8 @@
 				{@const getName = (tid: number | null) => tid !== null ? (pb.teamInfo[String(tid)]?.name ?? 'Team ' + tid) : null}
 				<div class="playoff-brackets">
 					<!-- Championship Bracket (seeds 1-6) -->
-					<div class="bracket-half">
-						<div class="bracket-half-title">🔩 Championship Bracket</div>
+					<div class="bracket-section">
+						<div class="bracket-section-title">Championship Bracket</div>
 						<div class="bracket-rounds">
 							{#if r0}
 							<div class="bracket-round">
@@ -2267,7 +2267,7 @@
 									{@const aIsLoser = m.winner !== null && m.winner === m.teamIdB}
 									{@const bIsLoser = m.winner !== null && m.winner === m.teamIdA}
 									<div class="bracket-matchup {curRoundIdx === 0 ? 'current-round' : ''} {m.teamIdB !== null ? 'clickable' : ''}" onclick={() => scrollToBracketMatchup(m.teamIdA, m.teamIdB)}>
-										<div class="bracket-game-label">{m.label}</div>
+										<div class="bracket-game-label">🔩 {m.label}</div>
 										<div class="bracket-team {aIsWinner ? 'winner' : ''} {aIsLoser ? 'loser' : ''}">
 											<span class="bracket-seed">#{getSeed(m.teamIdA)}</span>
 											<span class="bracket-name {aIsWinner ? 'winner' : ''}">{getName(m.teamIdA) ?? 'TBD'}</span>
@@ -2291,7 +2291,7 @@
 									{@const aIsLoser = m.winner !== null && m.winner === m.teamIdB}
 									{@const bIsLoser = m.winner !== null && m.winner === m.teamIdA}
 									<div class="bracket-matchup {curRoundIdx === 1 ? 'current-round' : ''} {m.teamIdB !== null ? 'clickable' : ''}" onclick={() => scrollToBracketMatchup(m.teamIdA, m.teamIdB)}>
-										<div class="bracket-game-label">{m.label}</div>
+										<div class="bracket-game-label">🔩 {m.label}</div>
 										<div class="bracket-team {m.teamIdA === null ? 'tbd' : ''} {aIsWinner ? 'winner' : ''} {aIsLoser ? 'loser' : ''}">
 											{#if getSeed(m.teamIdA) !== null}<span class="bracket-seed">#{getSeed(m.teamIdA)}</span>{/if}
 											<span class="bracket-name {aIsWinner ? 'winner' : ''}">{getName(m.teamIdA) ?? 'TBD'}</span>
@@ -2315,7 +2315,7 @@
 									{@const aIsLoser = m.winner !== null && m.winner === m.teamIdB}
 									{@const bIsLoser = m.winner !== null && m.winner === m.teamIdA}
 									<div class="bracket-matchup {curRoundIdx === 2 ? 'current-round' : ''} {m.teamIdB !== null ? 'clickable' : ''}" onclick={() => scrollToBracketMatchup(m.teamIdA, m.teamIdB)}>
-										<div class="bracket-game-label">{m.label}</div>
+										<div class="bracket-game-label">🔩 {m.label}</div>
 										<div class="bracket-team {m.teamIdA === null ? 'tbd' : ''} {aIsWinner ? 'winner' : ''} {aIsLoser ? 'loser' : ''}">
 											{#if getSeed(m.teamIdA) !== null}<span class="bracket-seed">#{getSeed(m.teamIdA)}</span>{/if}
 											<span class="bracket-name {aIsWinner ? 'winner' : ''}">{getName(m.teamIdA) ?? 'TBD'}</span>
@@ -2334,8 +2334,8 @@
 					</div>
 					<div class="bracket-divider"></div>
 					<!-- Consolation Bracket (seeds 7-12) -->
-					<div class="bracket-half">
-						<div class="bracket-half-title">🪠 Consolation Bracket</div>
+					<div class="bracket-section">
+						<div class="bracket-section-title">Consolation Bracket</div>
 						<div class="bracket-rounds">
 							{#if r0}
 							<div class="bracket-round">
@@ -2346,7 +2346,7 @@
 									{@const aIsLoser = m.winner !== null && m.winner === m.teamIdB}
 									{@const bIsLoser = m.winner !== null && m.winner === m.teamIdA}
 									<div class="bracket-matchup {curRoundIdx === 0 ? 'current-round' : ''} {m.teamIdB !== null ? 'clickable' : ''}" onclick={() => scrollToBracketMatchup(m.teamIdA, m.teamIdB)}>
-										<div class="bracket-game-label">{m.label}</div>
+										<div class="bracket-game-label">🪠 {m.label}</div>
 										<div class="bracket-team {aIsWinner ? 'winner' : ''} {aIsLoser ? 'loser' : ''}">
 											<span class="bracket-seed">#{getSeed(m.teamIdA)}</span>
 											<span class="bracket-name {aIsWinner ? 'winner' : ''}">{getName(m.teamIdA) ?? 'TBD'}</span>
@@ -2370,7 +2370,7 @@
 									{@const aIsLoser = m.winner !== null && m.winner === m.teamIdB}
 									{@const bIsLoser = m.winner !== null && m.winner === m.teamIdA}
 									<div class="bracket-matchup {curRoundIdx === 1 ? 'current-round' : ''} {m.teamIdB !== null ? 'clickable' : ''}" onclick={() => scrollToBracketMatchup(m.teamIdA, m.teamIdB)}>
-										<div class="bracket-game-label">{m.label}</div>
+										<div class="bracket-game-label">🪠 {m.label}</div>
 										<div class="bracket-team {m.teamIdA === null ? 'tbd' : ''} {aIsWinner ? 'winner' : ''} {aIsLoser ? 'loser' : ''}">
 											{#if getSeed(m.teamIdA) !== null}<span class="bracket-seed">#{getSeed(m.teamIdA)}</span>{/if}
 											<span class="bracket-name {aIsWinner ? 'winner' : ''}">{getName(m.teamIdA) ?? 'TBD'}</span>
@@ -2394,7 +2394,7 @@
 									{@const aIsLoser = m.winner !== null && m.winner === m.teamIdB}
 									{@const bIsLoser = m.winner !== null && m.winner === m.teamIdA}
 									<div class="bracket-matchup {curRoundIdx === 2 ? 'current-round' : ''} {m.teamIdB !== null ? 'clickable' : ''}" onclick={() => scrollToBracketMatchup(m.teamIdA, m.teamIdB)}>
-										<div class="bracket-game-label">{m.label}</div>
+										<div class="bracket-game-label">🪠 {m.label}</div>
 										<div class="bracket-team {m.teamIdA === null ? 'tbd' : ''} {aIsWinner ? 'winner' : ''} {aIsLoser ? 'loser' : ''}">
 											{#if getSeed(m.teamIdA) !== null}<span class="bracket-seed">#{getSeed(m.teamIdA)}</span>{/if}
 											<span class="bracket-name {aIsWinner ? 'winner' : ''}">{getName(m.teamIdA) ?? 'TBD'}</span>
