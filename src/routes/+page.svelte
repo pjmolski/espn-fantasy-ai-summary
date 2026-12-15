@@ -70,6 +70,13 @@
 	let standingsHistory: StandingsEntry[] = data.standingsHistory ?? [];
 	$: matchupH2H = data.matchupH2H ?? {};
 	$: teamRecords = data.teamRecords ?? {};
+	$: projMap = new Map<number, number>([
+		...(data.previewMatchups?.flatMap(pm => [
+			[pm.home.teamId, pm.home.projectedPoints] as [number, number],
+			...(pm.away ? [[pm.away.teamId, pm.away.projectedPoints] as [number, number]] : [])
+		]) ?? [])
+	]);
+
 	function scrollToBracketMatchup(teamIdA: number, teamIdB: number | null) {
 		if (!teamIdB) return;
 		const key = `${Math.min(teamIdA, teamIdB)}-${Math.max(teamIdA, teamIdB)}`;
@@ -851,6 +858,10 @@
 	.bracket-divider { height: 1px; width: 100%; background: rgba(255,255,255,0.08); margin: 20px 0; }
 	.bracket-matchup.clickable { cursor: pointer; }
 	.bracket-matchup.clickable:hover { border-color: rgba(255,255,255,0.3); background: #202020; }
+	.bracket-team.loser .bracket-name { text-decoration: line-through; opacity: 0.45; }
+	.bracket-score.bracket-proj { color: #6fa8d0; font-style: italic; }
+	.bracket-bye-box { background: rgba(255,255,255,0.025); border: 1px dashed rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden; }
+	.bracket-bye-arrow { font-size: 10px; color: var(--dim); opacity: 0.45; margin-left: auto; white-space: nowrap; }
 	.team-record { font-size: 12px; color: var(--dim); font-weight: 400; }
 	.team-rank { font-size: 10px; font-weight: 700; background: rgba(255,255,255,0.07); border-radius: 2px; padding: 1px 5px; color: var(--dim); }
 	.vacation-seed { font-size: 10px; font-weight: 700; background: rgba(255,255,255,0.07); border-radius: 2px; padding: 1px 5px; color: var(--dim); }
@@ -1827,17 +1838,29 @@
 								{#each r0.matchups.slice(0,2) as m}
 									{@const aIsWinner = m.winner !== null && m.winner === m.teamIdA}
 									{@const bIsWinner = m.winner !== null && m.winner === m.teamIdB}
+									{@const aIsLoser = m.winner !== null && m.winner === m.teamIdB}
+									{@const bIsLoser = m.winner !== null && m.winner === m.teamIdA}
 									<div class="bracket-matchup {curRoundIdx === 0 ? 'current-round' : ''} {m.teamIdB !== null ? 'clickable' : ''}" onclick={() => scrollToBracketMatchup(m.teamIdA, m.teamIdB)}>
 										<div class="bracket-game-label">{m.label}</div>
-										<div class="bracket-team {aIsWinner ? 'winner' : ''}">
+										<div class="bracket-team {aIsWinner ? 'winner' : ''} {aIsLoser ? 'loser' : ''}">
 											<span class="bracket-seed">#{getSeed(m.teamIdA)}</span>
 											<span class="bracket-name {aIsWinner ? 'winner' : ''}">{getName(m.teamIdA) ?? 'TBD'}</span>
-											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{/if}
+											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{:else if projMap.get(m.teamIdA)}<span class="bracket-score bracket-proj">{projMap.get(m.teamIdA)?.toFixed(1)}</span>{/if}
 										</div>
-										<div class="bracket-team {bIsWinner ? 'winner' : ''}">
+										<div class="bracket-team {bIsWinner ? 'winner' : ''} {bIsLoser ? 'loser' : ''}">
 											<span class="bracket-seed">#{getSeed(m.teamIdB)}</span>
 											<span class="bracket-name {bIsWinner ? 'winner' : ''}">{getName(m.teamIdB) ?? 'TBD'}</span>
-											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{/if}
+											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{:else if projMap.get(m.teamIdB)}<span class="bracket-score bracket-proj">{projMap.get(m.teamIdB)?.toFixed(1)}</span>{/if}
+										</div>
+									</div>
+								{/each}
+								{#each r0.onVacation.filter(id => (pb.seeds[String(id)] ?? 99) <= 6).sort((a, b) => (pb.seeds[String(a)] ?? 99) - (pb.seeds[String(b)] ?? 99)) as byeId}
+									<div class="bracket-bye-box">
+										<div class="bracket-game-label">BYE</div>
+										<div class="bracket-team">
+											<span class="bracket-seed">#{getSeed(byeId)}</span>
+											<span class="bracket-name">{getName(byeId) ?? 'TBD'}</span>
+											<span class="bracket-bye-arrow">→ Wk {r1?.week}</span>
 										</div>
 									</div>
 								{/each}
@@ -1850,17 +1873,19 @@
 								{#each r1.matchups.slice(0,3) as m}
 									{@const aIsWinner = m.winner !== null && m.winner === m.teamIdA}
 									{@const bIsWinner = m.winner !== null && m.winner === m.teamIdB}
+									{@const aIsLoser = m.winner !== null && m.winner === m.teamIdB}
+									{@const bIsLoser = m.winner !== null && m.winner === m.teamIdA}
 									<div class="bracket-matchup {curRoundIdx === 1 ? 'current-round' : ''} {m.teamIdB !== null ? 'clickable' : ''}" onclick={() => scrollToBracketMatchup(m.teamIdA, m.teamIdB)}>
 										<div class="bracket-game-label">{m.label}</div>
-										<div class="bracket-team {m.teamIdA === null ? 'tbd' : ''} {aIsWinner ? 'winner' : ''}">
+										<div class="bracket-team {m.teamIdA === null ? 'tbd' : ''} {aIsWinner ? 'winner' : ''} {aIsLoser ? 'loser' : ''}">
 											{#if getSeed(m.teamIdA) !== null}<span class="bracket-seed">#{getSeed(m.teamIdA)}</span>{/if}
 											<span class="bracket-name {aIsWinner ? 'winner' : ''}">{getName(m.teamIdA) ?? 'TBD'}</span>
-											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{/if}
+											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{:else if projMap.get(m.teamIdA)}<span class="bracket-score bracket-proj">{projMap.get(m.teamIdA)?.toFixed(1)}</span>{/if}
 										</div>
-										<div class="bracket-team {m.teamIdB === null ? 'tbd' : ''} {bIsWinner ? 'winner' : ''}">
+										<div class="bracket-team {m.teamIdB === null ? 'tbd' : ''} {bIsWinner ? 'winner' : ''} {bIsLoser ? 'loser' : ''}">
 											{#if getSeed(m.teamIdB) !== null}<span class="bracket-seed">#{getSeed(m.teamIdB)}</span>{/if}
 											<span class="bracket-name {bIsWinner ? 'winner' : ''}">{getName(m.teamIdB) ?? 'TBD'}</span>
-											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{/if}
+											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{:else if projMap.get(m.teamIdB)}<span class="bracket-score bracket-proj">{projMap.get(m.teamIdB)?.toFixed(1)}</span>{/if}
 										</div>
 									</div>
 								{/each}
@@ -1873,17 +1898,19 @@
 								{#each r2.matchups.slice(0,2) as m}
 									{@const aIsWinner = m.winner !== null && m.winner === m.teamIdA}
 									{@const bIsWinner = m.winner !== null && m.winner === m.teamIdB}
+									{@const aIsLoser = m.winner !== null && m.winner === m.teamIdB}
+									{@const bIsLoser = m.winner !== null && m.winner === m.teamIdA}
 									<div class="bracket-matchup {curRoundIdx === 2 ? 'current-round' : ''} {m.teamIdB !== null ? 'clickable' : ''}" onclick={() => scrollToBracketMatchup(m.teamIdA, m.teamIdB)}>
 										<div class="bracket-game-label">{m.label}</div>
-										<div class="bracket-team {m.teamIdA === null ? 'tbd' : ''} {aIsWinner ? 'winner' : ''}">
+										<div class="bracket-team {m.teamIdA === null ? 'tbd' : ''} {aIsWinner ? 'winner' : ''} {aIsLoser ? 'loser' : ''}">
 											{#if getSeed(m.teamIdA) !== null}<span class="bracket-seed">#{getSeed(m.teamIdA)}</span>{/if}
 											<span class="bracket-name {aIsWinner ? 'winner' : ''}">{getName(m.teamIdA) ?? 'TBD'}</span>
-											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{/if}
+											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{:else if projMap.get(m.teamIdA)}<span class="bracket-score bracket-proj">{projMap.get(m.teamIdA)?.toFixed(1)}</span>{/if}
 										</div>
-										<div class="bracket-team {m.teamIdB === null ? 'tbd' : ''} {bIsWinner ? 'winner' : ''}">
+										<div class="bracket-team {m.teamIdB === null ? 'tbd' : ''} {bIsWinner ? 'winner' : ''} {bIsLoser ? 'loser' : ''}">
 											{#if getSeed(m.teamIdB) !== null}<span class="bracket-seed">#{getSeed(m.teamIdB)}</span>{/if}
 											<span class="bracket-name {bIsWinner ? 'winner' : ''}">{getName(m.teamIdB) ?? 'TBD'}</span>
-											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{/if}
+											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{:else if projMap.get(m.teamIdB)}<span class="bracket-score bracket-proj">{projMap.get(m.teamIdB)?.toFixed(1)}</span>{/if}
 										</div>
 									</div>
 								{/each}
@@ -1903,17 +1930,29 @@
 								{#each r0.matchups.slice(2,4) as m}
 									{@const aIsWinner = m.winner !== null && m.winner === m.teamIdA}
 									{@const bIsWinner = m.winner !== null && m.winner === m.teamIdB}
+									{@const aIsLoser = m.winner !== null && m.winner === m.teamIdB}
+									{@const bIsLoser = m.winner !== null && m.winner === m.teamIdA}
 									<div class="bracket-matchup {curRoundIdx === 0 ? 'current-round' : ''} {m.teamIdB !== null ? 'clickable' : ''}" onclick={() => scrollToBracketMatchup(m.teamIdA, m.teamIdB)}>
 										<div class="bracket-game-label">{m.label}</div>
-										<div class="bracket-team {aIsWinner ? 'winner' : ''}">
+										<div class="bracket-team {aIsWinner ? 'winner' : ''} {aIsLoser ? 'loser' : ''}">
 											<span class="bracket-seed">#{getSeed(m.teamIdA)}</span>
 											<span class="bracket-name {aIsWinner ? 'winner' : ''}">{getName(m.teamIdA) ?? 'TBD'}</span>
-											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{/if}
+											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{:else if projMap.get(m.teamIdA)}<span class="bracket-score bracket-proj">{projMap.get(m.teamIdA)?.toFixed(1)}</span>{/if}
 										</div>
-										<div class="bracket-team {bIsWinner ? 'winner' : ''}">
+										<div class="bracket-team {bIsWinner ? 'winner' : ''} {bIsLoser ? 'loser' : ''}">
 											<span class="bracket-seed">#{getSeed(m.teamIdB)}</span>
 											<span class="bracket-name {bIsWinner ? 'winner' : ''}">{getName(m.teamIdB) ?? 'TBD'}</span>
-											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{/if}
+											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{:else if projMap.get(m.teamIdB)}<span class="bracket-score bracket-proj">{projMap.get(m.teamIdB)?.toFixed(1)}</span>{/if}
+										</div>
+									</div>
+								{/each}
+								{#each r0.onVacation.filter(id => (pb.seeds[String(id)] ?? 99) > 6).sort((a, b) => (pb.seeds[String(a)] ?? 99) - (pb.seeds[String(b)] ?? 99)) as byeId}
+									<div class="bracket-bye-box">
+										<div class="bracket-game-label">BYE</div>
+										<div class="bracket-team">
+											<span class="bracket-seed">#{getSeed(byeId)}</span>
+											<span class="bracket-name">{getName(byeId) ?? 'TBD'}</span>
+											<span class="bracket-bye-arrow">→ Wk {r1?.week}</span>
 										</div>
 									</div>
 								{/each}
@@ -1926,17 +1965,19 @@
 								{#each r1.matchups.slice(3,6) as m}
 									{@const aIsWinner = m.winner !== null && m.winner === m.teamIdA}
 									{@const bIsWinner = m.winner !== null && m.winner === m.teamIdB}
+									{@const aIsLoser = m.winner !== null && m.winner === m.teamIdB}
+									{@const bIsLoser = m.winner !== null && m.winner === m.teamIdA}
 									<div class="bracket-matchup {curRoundIdx === 1 ? 'current-round' : ''} {m.teamIdB !== null ? 'clickable' : ''}" onclick={() => scrollToBracketMatchup(m.teamIdA, m.teamIdB)}>
 										<div class="bracket-game-label">{m.label}</div>
-										<div class="bracket-team {m.teamIdA === null ? 'tbd' : ''} {aIsWinner ? 'winner' : ''}">
+										<div class="bracket-team {m.teamIdA === null ? 'tbd' : ''} {aIsWinner ? 'winner' : ''} {aIsLoser ? 'loser' : ''}">
 											{#if getSeed(m.teamIdA) !== null}<span class="bracket-seed">#{getSeed(m.teamIdA)}</span>{/if}
 											<span class="bracket-name {aIsWinner ? 'winner' : ''}">{getName(m.teamIdA) ?? 'TBD'}</span>
-											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{/if}
+											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{:else if projMap.get(m.teamIdA)}<span class="bracket-score bracket-proj">{projMap.get(m.teamIdA)?.toFixed(1)}</span>{/if}
 										</div>
-										<div class="bracket-team {m.teamIdB === null ? 'tbd' : ''} {bIsWinner ? 'winner' : ''}">
+										<div class="bracket-team {m.teamIdB === null ? 'tbd' : ''} {bIsWinner ? 'winner' : ''} {bIsLoser ? 'loser' : ''}">
 											{#if getSeed(m.teamIdB) !== null}<span class="bracket-seed">#{getSeed(m.teamIdB)}</span>{/if}
 											<span class="bracket-name {bIsWinner ? 'winner' : ''}">{getName(m.teamIdB) ?? 'TBD'}</span>
-											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{/if}
+											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{:else if projMap.get(m.teamIdB)}<span class="bracket-score bracket-proj">{projMap.get(m.teamIdB)?.toFixed(1)}</span>{/if}
 										</div>
 									</div>
 								{/each}
@@ -1949,17 +1990,19 @@
 								{#each r2.matchups.slice(2,4) as m}
 									{@const aIsWinner = m.winner !== null && m.winner === m.teamIdA}
 									{@const bIsWinner = m.winner !== null && m.winner === m.teamIdB}
+									{@const aIsLoser = m.winner !== null && m.winner === m.teamIdB}
+									{@const bIsLoser = m.winner !== null && m.winner === m.teamIdA}
 									<div class="bracket-matchup {curRoundIdx === 2 ? 'current-round' : ''} {m.teamIdB !== null ? 'clickable' : ''}" onclick={() => scrollToBracketMatchup(m.teamIdA, m.teamIdB)}>
 										<div class="bracket-game-label">{m.label}</div>
-										<div class="bracket-team {m.teamIdA === null ? 'tbd' : ''} {aIsWinner ? 'winner' : ''}">
+										<div class="bracket-team {m.teamIdA === null ? 'tbd' : ''} {aIsWinner ? 'winner' : ''} {aIsLoser ? 'loser' : ''}">
 											{#if getSeed(m.teamIdA) !== null}<span class="bracket-seed">#{getSeed(m.teamIdA)}</span>{/if}
 											<span class="bracket-name {aIsWinner ? 'winner' : ''}">{getName(m.teamIdA) ?? 'TBD'}</span>
-											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{/if}
+											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{:else if projMap.get(m.teamIdA)}<span class="bracket-score bracket-proj">{projMap.get(m.teamIdA)?.toFixed(1)}</span>{/if}
 										</div>
-										<div class="bracket-team {m.teamIdB === null ? 'tbd' : ''} {bIsWinner ? 'winner' : ''}">
+										<div class="bracket-team {m.teamIdB === null ? 'tbd' : ''} {bIsWinner ? 'winner' : ''} {bIsLoser ? 'loser' : ''}">
 											{#if getSeed(m.teamIdB) !== null}<span class="bracket-seed">#{getSeed(m.teamIdB)}</span>{/if}
 											<span class="bracket-name {bIsWinner ? 'winner' : ''}">{getName(m.teamIdB) ?? 'TBD'}</span>
-											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{/if}
+											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{:else if projMap.get(m.teamIdB)}<span class="bracket-score bracket-proj">{projMap.get(m.teamIdB)?.toFixed(1)}</span>{/if}
 										</div>
 									</div>
 								{/each}
@@ -2253,17 +2296,19 @@
 								{#each r0.matchups.slice(0,2) as m}
 									{@const aIsWinner = m.winner !== null && m.winner === m.teamIdA}
 									{@const bIsWinner = m.winner !== null && m.winner === m.teamIdB}
+									{@const aIsLoser = m.winner !== null && m.winner === m.teamIdB}
+									{@const bIsLoser = m.winner !== null && m.winner === m.teamIdA}
 									<div class="bracket-matchup {curRoundIdx === 0 ? 'current-round' : ''} {m.teamIdB !== null ? 'clickable' : ''}" onclick={() => scrollToBracketMatchup(m.teamIdA, m.teamIdB)}>
 										<div class="bracket-game-label">{m.label}</div>
-										<div class="bracket-team {aIsWinner ? 'winner' : ''}">
+										<div class="bracket-team {aIsWinner ? 'winner' : ''} {aIsLoser ? 'loser' : ''}">
 											<span class="bracket-seed">#{getSeed(m.teamIdA)}</span>
 											<span class="bracket-name {aIsWinner ? 'winner' : ''}">{getName(m.teamIdA) ?? 'TBD'}</span>
-											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{/if}
+											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{:else if projMap.get(m.teamIdA)}<span class="bracket-score bracket-proj">{projMap.get(m.teamIdA)?.toFixed(1)}</span>{/if}
 										</div>
-										<div class="bracket-team {bIsWinner ? 'winner' : ''}">
+										<div class="bracket-team {bIsWinner ? 'winner' : ''} {bIsLoser ? 'loser' : ''}">
 											<span class="bracket-seed">#{getSeed(m.teamIdB)}</span>
 											<span class="bracket-name {bIsWinner ? 'winner' : ''}">{getName(m.teamIdB) ?? 'TBD'}</span>
-											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{/if}
+											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{:else if projMap.get(m.teamIdB)}<span class="bracket-score bracket-proj">{projMap.get(m.teamIdB)?.toFixed(1)}</span>{/if}
 										</div>
 									</div>
 								{/each}
@@ -2275,17 +2320,19 @@
 								{#each r1.matchups.slice(0,3) as m}
 									{@const aIsWinner = m.winner !== null && m.winner === m.teamIdA}
 									{@const bIsWinner = m.winner !== null && m.winner === m.teamIdB}
+									{@const aIsLoser = m.winner !== null && m.winner === m.teamIdB}
+									{@const bIsLoser = m.winner !== null && m.winner === m.teamIdA}
 									<div class="bracket-matchup {curRoundIdx === 1 ? 'current-round' : ''} {m.teamIdB !== null ? 'clickable' : ''}" onclick={() => scrollToBracketMatchup(m.teamIdA, m.teamIdB)}>
 										<div class="bracket-game-label">{m.label}</div>
-										<div class="bracket-team {m.teamIdA === null ? 'tbd' : ''} {aIsWinner ? 'winner' : ''}">
+										<div class="bracket-team {m.teamIdA === null ? 'tbd' : ''} {aIsWinner ? 'winner' : ''} {aIsLoser ? 'loser' : ''}">
 											{#if getSeed(m.teamIdA) !== null}<span class="bracket-seed">#{getSeed(m.teamIdA)}</span>{/if}
 											<span class="bracket-name {aIsWinner ? 'winner' : ''}">{getName(m.teamIdA) ?? 'TBD'}</span>
-											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{/if}
+											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{:else if projMap.get(m.teamIdA)}<span class="bracket-score bracket-proj">{projMap.get(m.teamIdA)?.toFixed(1)}</span>{/if}
 										</div>
-										<div class="bracket-team {m.teamIdB === null ? 'tbd' : ''} {bIsWinner ? 'winner' : ''}">
+										<div class="bracket-team {m.teamIdB === null ? 'tbd' : ''} {bIsWinner ? 'winner' : ''} {bIsLoser ? 'loser' : ''}">
 											{#if getSeed(m.teamIdB) !== null}<span class="bracket-seed">#{getSeed(m.teamIdB)}</span>{/if}
 											<span class="bracket-name {bIsWinner ? 'winner' : ''}">{getName(m.teamIdB) ?? 'TBD'}</span>
-											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{/if}
+											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{:else if projMap.get(m.teamIdB)}<span class="bracket-score bracket-proj">{projMap.get(m.teamIdB)?.toFixed(1)}</span>{/if}
 										</div>
 									</div>
 								{/each}
@@ -2297,17 +2344,19 @@
 								{#each r2.matchups.slice(0,2) as m}
 									{@const aIsWinner = m.winner !== null && m.winner === m.teamIdA}
 									{@const bIsWinner = m.winner !== null && m.winner === m.teamIdB}
+									{@const aIsLoser = m.winner !== null && m.winner === m.teamIdB}
+									{@const bIsLoser = m.winner !== null && m.winner === m.teamIdA}
 									<div class="bracket-matchup {curRoundIdx === 2 ? 'current-round' : ''} {m.teamIdB !== null ? 'clickable' : ''}" onclick={() => scrollToBracketMatchup(m.teamIdA, m.teamIdB)}>
 										<div class="bracket-game-label">{m.label}</div>
-										<div class="bracket-team {m.teamIdA === null ? 'tbd' : ''} {aIsWinner ? 'winner' : ''}">
+										<div class="bracket-team {m.teamIdA === null ? 'tbd' : ''} {aIsWinner ? 'winner' : ''} {aIsLoser ? 'loser' : ''}">
 											{#if getSeed(m.teamIdA) !== null}<span class="bracket-seed">#{getSeed(m.teamIdA)}</span>{/if}
 											<span class="bracket-name {aIsWinner ? 'winner' : ''}">{getName(m.teamIdA) ?? 'TBD'}</span>
-											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{/if}
+											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{:else if projMap.get(m.teamIdA)}<span class="bracket-score bracket-proj">{projMap.get(m.teamIdA)?.toFixed(1)}</span>{/if}
 										</div>
-										<div class="bracket-team {m.teamIdB === null ? 'tbd' : ''} {bIsWinner ? 'winner' : ''}">
+										<div class="bracket-team {m.teamIdB === null ? 'tbd' : ''} {bIsWinner ? 'winner' : ''} {bIsLoser ? 'loser' : ''}">
 											{#if getSeed(m.teamIdB) !== null}<span class="bracket-seed">#{getSeed(m.teamIdB)}</span>{/if}
 											<span class="bracket-name {bIsWinner ? 'winner' : ''}">{getName(m.teamIdB) ?? 'TBD'}</span>
-											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{/if}
+											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{:else if projMap.get(m.teamIdB)}<span class="bracket-score bracket-proj">{projMap.get(m.teamIdB)?.toFixed(1)}</span>{/if}
 										</div>
 									</div>
 								{/each}
@@ -2326,17 +2375,19 @@
 								{#each r0.matchups.slice(2,4) as m}
 									{@const aIsWinner = m.winner !== null && m.winner === m.teamIdA}
 									{@const bIsWinner = m.winner !== null && m.winner === m.teamIdB}
+									{@const aIsLoser = m.winner !== null && m.winner === m.teamIdB}
+									{@const bIsLoser = m.winner !== null && m.winner === m.teamIdA}
 									<div class="bracket-matchup {curRoundIdx === 0 ? 'current-round' : ''} {m.teamIdB !== null ? 'clickable' : ''}" onclick={() => scrollToBracketMatchup(m.teamIdA, m.teamIdB)}>
 										<div class="bracket-game-label">{m.label}</div>
-										<div class="bracket-team {aIsWinner ? 'winner' : ''}">
+										<div class="bracket-team {aIsWinner ? 'winner' : ''} {aIsLoser ? 'loser' : ''}">
 											<span class="bracket-seed">#{getSeed(m.teamIdA)}</span>
 											<span class="bracket-name {aIsWinner ? 'winner' : ''}">{getName(m.teamIdA) ?? 'TBD'}</span>
-											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{/if}
+											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{:else if projMap.get(m.teamIdA)}<span class="bracket-score bracket-proj">{projMap.get(m.teamIdA)?.toFixed(1)}</span>{/if}
 										</div>
-										<div class="bracket-team {bIsWinner ? 'winner' : ''}">
+										<div class="bracket-team {bIsWinner ? 'winner' : ''} {bIsLoser ? 'loser' : ''}">
 											<span class="bracket-seed">#{getSeed(m.teamIdB)}</span>
 											<span class="bracket-name {bIsWinner ? 'winner' : ''}">{getName(m.teamIdB) ?? 'TBD'}</span>
-											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{/if}
+											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{:else if projMap.get(m.teamIdB)}<span class="bracket-score bracket-proj">{projMap.get(m.teamIdB)?.toFixed(1)}</span>{/if}
 										</div>
 									</div>
 								{/each}
@@ -2348,17 +2399,19 @@
 								{#each r1.matchups.slice(3,6) as m}
 									{@const aIsWinner = m.winner !== null && m.winner === m.teamIdA}
 									{@const bIsWinner = m.winner !== null && m.winner === m.teamIdB}
+									{@const aIsLoser = m.winner !== null && m.winner === m.teamIdB}
+									{@const bIsLoser = m.winner !== null && m.winner === m.teamIdA}
 									<div class="bracket-matchup {curRoundIdx === 1 ? 'current-round' : ''} {m.teamIdB !== null ? 'clickable' : ''}" onclick={() => scrollToBracketMatchup(m.teamIdA, m.teamIdB)}>
 										<div class="bracket-game-label">{m.label}</div>
-										<div class="bracket-team {m.teamIdA === null ? 'tbd' : ''} {aIsWinner ? 'winner' : ''}">
+										<div class="bracket-team {m.teamIdA === null ? 'tbd' : ''} {aIsWinner ? 'winner' : ''} {aIsLoser ? 'loser' : ''}">
 											{#if getSeed(m.teamIdA) !== null}<span class="bracket-seed">#{getSeed(m.teamIdA)}</span>{/if}
 											<span class="bracket-name {aIsWinner ? 'winner' : ''}">{getName(m.teamIdA) ?? 'TBD'}</span>
-											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{/if}
+											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{:else if projMap.get(m.teamIdA)}<span class="bracket-score bracket-proj">{projMap.get(m.teamIdA)?.toFixed(1)}</span>{/if}
 										</div>
-										<div class="bracket-team {m.teamIdB === null ? 'tbd' : ''} {bIsWinner ? 'winner' : ''}">
+										<div class="bracket-team {m.teamIdB === null ? 'tbd' : ''} {bIsWinner ? 'winner' : ''} {bIsLoser ? 'loser' : ''}">
 											{#if getSeed(m.teamIdB) !== null}<span class="bracket-seed">#{getSeed(m.teamIdB)}</span>{/if}
 											<span class="bracket-name {bIsWinner ? 'winner' : ''}">{getName(m.teamIdB) ?? 'TBD'}</span>
-											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{/if}
+											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{:else if projMap.get(m.teamIdB)}<span class="bracket-score bracket-proj">{projMap.get(m.teamIdB)?.toFixed(1)}</span>{/if}
 										</div>
 									</div>
 								{/each}
@@ -2370,17 +2423,19 @@
 								{#each r2.matchups.slice(2,4) as m}
 									{@const aIsWinner = m.winner !== null && m.winner === m.teamIdA}
 									{@const bIsWinner = m.winner !== null && m.winner === m.teamIdB}
+									{@const aIsLoser = m.winner !== null && m.winner === m.teamIdB}
+									{@const bIsLoser = m.winner !== null && m.winner === m.teamIdA}
 									<div class="bracket-matchup {curRoundIdx === 2 ? 'current-round' : ''} {m.teamIdB !== null ? 'clickable' : ''}" onclick={() => scrollToBracketMatchup(m.teamIdA, m.teamIdB)}>
 										<div class="bracket-game-label">{m.label}</div>
-										<div class="bracket-team {m.teamIdA === null ? 'tbd' : ''} {aIsWinner ? 'winner' : ''}">
+										<div class="bracket-team {m.teamIdA === null ? 'tbd' : ''} {aIsWinner ? 'winner' : ''} {aIsLoser ? 'loser' : ''}">
 											{#if getSeed(m.teamIdA) !== null}<span class="bracket-seed">#{getSeed(m.teamIdA)}</span>{/if}
 											<span class="bracket-name {aIsWinner ? 'winner' : ''}">{getName(m.teamIdA) ?? 'TBD'}</span>
-											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{/if}
+											{#if m.scoreA !== null}<span class="bracket-score {aIsWinner ? 'winner' : ''}">{m.scoreA.toFixed(1)}</span>{:else if projMap.get(m.teamIdA)}<span class="bracket-score bracket-proj">{projMap.get(m.teamIdA)?.toFixed(1)}</span>{/if}
 										</div>
-										<div class="bracket-team {m.teamIdB === null ? 'tbd' : ''} {bIsWinner ? 'winner' : ''}">
+										<div class="bracket-team {m.teamIdB === null ? 'tbd' : ''} {bIsWinner ? 'winner' : ''} {bIsLoser ? 'loser' : ''}">
 											{#if getSeed(m.teamIdB) !== null}<span class="bracket-seed">#{getSeed(m.teamIdB)}</span>{/if}
 											<span class="bracket-name {bIsWinner ? 'winner' : ''}">{getName(m.teamIdB) ?? 'TBD'}</span>
-											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{/if}
+											{#if m.scoreB !== null}<span class="bracket-score {bIsWinner ? 'winner' : ''}">{m.scoreB.toFixed(1)}</span>{:else if projMap.get(m.teamIdB)}<span class="bracket-score bracket-proj">{projMap.get(m.teamIdB)?.toFixed(1)}</span>{/if}
 										</div>
 									</div>
 								{/each}
