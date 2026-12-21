@@ -36,7 +36,7 @@
 		}[];
 	};
 
-	const { currentTeams, earliestSeason, seasonResults, winniestTeams, chumpiestTeams,
+	const { currentTeams, earliestSeason, seasonResults, allSeasonIds, winniestTeams, chumpiestTeams,
 	        h2hSerialized, tightestRivalries, lopsidedRivalries, blowouts, barnBurners, weekPerf, allTimeStats, mountRushmore } = data;
 
 	let atStatsOpen = false;
@@ -189,7 +189,7 @@
 	let lineupTooltipWeek: number | null = null;
 
 	// Available seasons: use seasonResults which covers everything stored
-	$: availableSeasons = [...new Set(seasonResults.map(s => s.seasonId))].sort((a, b) => b - a);
+	$: availableSeasons = [...new Set([...allSeasonIds, ...seasonResults.map(s => s.seasonId)])].sort((a, b) => b - a);
 
 
 	async function loadLineupAnalysis() {

@@ -572,6 +572,7 @@ export async function load() {
 
 	return {
 		currentTeams,
+		allSeasonIds: allSeasons.map(s => s.seasonId),
 		earliestSeason,
 		seasonResults,
 		winniestTeams,
