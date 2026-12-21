@@ -258,9 +258,13 @@ export function computePlayoffBracket(
 	// Fall back to counting teams from the season doc's teams array if teamCount wasn't
 	// stored correctly (e.g. older MongoDB docs before the espnApi fix).
 	const numTeams = seasonDoc.teamCount > 0 ? seasonDoc.teamCount : seasonDoc.teams.length;
-	const regularDocs = allDocs.filter((d) => !d.isPlayoff);
+	// Use isPlayoff field when present; fall back to week-number comparison for
+	// docs ingested before the field was added (e.g. 2019/2020 seasons).
+	const isPlayoffDoc = (d: WeeklyMatchupDoc) =>
+		d.isPlayoff === true || d.scoringPeriodId > regularSeasonWeeks;
+	const regularDocs = allDocs.filter((d) => !isPlayoffDoc(d));
 	const playoffDocs = allDocs
-		.filter((d) => d.isPlayoff)
+		.filter(isPlayoffDoc)
 		.sort((a, b) => a.scoringPeriodId - b.scoringPeriodId);
 
 	const { seeds, teamBySeed } = computePlayoffSeeds(regularDocs, seasonDoc);
