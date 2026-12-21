@@ -1339,7 +1339,7 @@
 	.la-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
 	.la-total-card {
 		background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
-		border-radius: 8px; padding: 14px 16px;
+		border-radius: 20px; border-top: 0.5px solid #fc3; padding: 10px;
 	}
 	.la-total-label { font-size: 10px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: rgba(255,255,255,0.35); margin-bottom: 6px; }
 	.la-total-val { font-size: 24px; font-weight: 700; color: rgba(255,255,255,0.9); line-height: 1; }
