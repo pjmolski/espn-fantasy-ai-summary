@@ -224,7 +224,9 @@
 		}
 		const pctDeviation = totalStarterCount > 0 ? deviationCount / totalStarterCount : 0;
 		const espnAccuracy = optProjTotal - optActualTotal;
-		return { actualTotal, optProjTotal, yourProjTotal, optActualTotal, pctDeviation, espnAccuracy };
+		const optDiff = actualTotal - optActualTotal;
+		const accDiff = optProjTotal - optActualTotal;
+		return { actualTotal, optProjTotal, yourProjTotal, optActualTotal, pctDeviation, espnAccuracy, optDiff, accDiff };
 	})();
 
 	// Chart scale
@@ -838,9 +840,8 @@
 					<div class="la-total-card">
 						<div class="la-total-label">Optimal Actual Total</div>
 						<div class="la-total-val">{lineupTotals.optActualTotal.toFixed(1)}</div>
-						{@const optDiff = lineupTotals.actualTotal - lineupTotals.optActualTotal}
-						<div class="la-total-sub" class:la-sub-pos={optDiff >= 0} class:la-sub-neg={optDiff < 0}>
-							{optDiff >= 0 ? '+' : ''}{optDiff.toFixed(1)} vs your actual
+						<div class="la-total-sub" class:la-sub-pos={lineupTotals.optDiff >= 0} class:la-sub-neg={lineupTotals.optDiff < 0}>
+							{lineupTotals.optDiff >= 0 ? '+' : ''}{lineupTotals.optDiff.toFixed(1)} vs your actual
 						</div>
 					</div>
 					<div class="la-total-card">
@@ -850,9 +851,8 @@
 					</div>
 					<div class="la-total-card">
 						<div class="la-total-label">ESPN Projection Accuracy</div>
-						{@const accDiff = lineupTotals.optProjTotal - lineupTotals.optActualTotal}
-						<div class="la-total-val" class:la-warn={Math.abs(accDiff) >= 50 && accDiff > 0} class:la-pos={Math.abs(accDiff) >= 50 && accDiff < 0}>
-							{accDiff >= 0 ? '+' : ''}{accDiff.toFixed(1)}
+						<div class="la-total-val" class:la-warn={Math.abs(lineupTotals.accDiff) >= 50 && lineupTotals.accDiff > 0} class:la-pos={Math.abs(lineupTotals.accDiff) >= 50 && lineupTotals.accDiff < 0}>
+							{lineupTotals.accDiff >= 0 ? '+' : ''}{lineupTotals.accDiff.toFixed(1)}
 						</div>
 						<div class="la-total-sub">projected vs realized (+ = ESPN over-projected)</div>
 					</div>
