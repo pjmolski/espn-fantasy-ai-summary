@@ -197,9 +197,9 @@ export const GET: RequestHandler = async ({ url }) => {
 			const totalStarters = yourStarterIds.size;
 
 			const espnProjectionAccuracy = optimalProjected - optimalActual;
-			// Use ESPN's winner field for reliability (not score comparison)
-			const isHome = matchup.home.teamId === teamId;
-			const teamWon = matchup.winner === (isHome ? 'HOME' : 'AWAY');
+			// Use score comparison — more reliable than the winner field,
+			// which may be 'UNDECIDED' in docs captured before games finalized.
+			const teamWon = opponentScore > 0 ? actualScore > opponentScore : false;
 			const optimalWon = opponentScore > 0 ? optimalActual > opponentScore : false;
 
 			// Player detail
