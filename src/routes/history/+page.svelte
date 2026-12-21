@@ -40,6 +40,7 @@
 	        h2hSerialized, tightestRivalries, lopsidedRivalries, blowouts, barnBurners, weekPerf, allTimeStats, mountRushmore } = data;
 
 	let atStatsOpen = false;
+	let mrOpen = false;
 
 	type AtSortCol = 'seed' | 'w' | 'l' | 'pct' | 'streak' | 'pf' | 'pa' | 'apf' | 'apa' | 'hi' | 'lo' | 'lrW';
 	let atSortCol: AtSortCol = 'seed';
@@ -617,6 +618,11 @@
 	<section class="history-section">
 		<h2 class="section-title" id="mount-rushmore">🗿 Mount Rushmore<a class="section-anchor" href="#mount-rushmore" title="Link to this section">#</a></h2>
 		<p class="section-note">All-time best starter at each position for each team. 2019–present.</p>
+		<button class="at-stats-toggle" onclick={() => mrOpen = !mrOpen}>
+			<span>{mrOpen ? 'Hide' : 'Show'}</span>
+			<span class="at-stats-chevron {mrOpen ? 'open' : ''}">▾</span>
+		</button>
+		{#if mrOpen}
 		<div class="mr-grid">
 			{#each mountRushmore as team}
 				<div class="mr-card">
@@ -653,6 +659,7 @@
 				</div>
 			{/each}
 		</div>
+		{/if}
 	</section>
 
 	<!-- ── All-Time Stats ───────────────────────────────────────────────────── -->
