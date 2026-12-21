@@ -166,6 +166,72 @@
 		return `cell ${base}${isExpanded ? ' expanded' : ''}`;
 	}
 
+	// ── Lineup Analysis ───────────────────────────────────────────────────────
+	let lineupTeamId: number = currentTeams[0]?.teamId ?? 0;
+	let lineupSeason: number = 0;
+	$: if (!lineupSeason && availableSeasons.length) lineupSeason = availableSeasons[0];
+	let lineupData: null | {
+		weeks: Array<{
+			week: number; actualScore: number; optimalProjected: number;
+			yourProjected: number; optimalActual: number;
+			espnProjectionAccuracy: number;
+			startedVsOptimal: number; totalStarters: number;
+			players: Array<{
+				name: string; pos: string; slot: string;
+				actualScore: number; projectedScore: number;
+				wasStarted: boolean; wasOptimal: boolean;
+			}>;
+		}>;
+	} = null;
+	let lineupLoading = false;
+	let lineupError = '';
+	let lineupTooltipWeek: number | null = null;
+
+	// Available seasons: use seasonResults which covers everything stored
+	$: availableSeasons = [...new Set(seasonResults.map(s => s.seasonId))].sort((a, b) => b - a);
+
+
+	async function loadLineupAnalysis() {
+		lineupLoading = true;
+		lineupError = '';
+		lineupData = null;
+		try {
+			const res = await fetch(`/api/lineup-analysis?teamId=${lineupTeamId}&season=${lineupSeason}`);
+			if (!res.ok) throw new Error(await res.text());
+			lineupData = await res.json();
+		} catch (e: any) {
+			lineupError = e.message ?? 'Failed to load';
+		} finally {
+			lineupLoading = false;
+		}
+	}
+
+	$: (lineupTeamId, lineupSeason, loadLineupAnalysis());
+
+	// Season-level totals derived from weekly data
+	$: lineupTotals = (() => {
+		if (!lineupData?.weeks?.length) return null;
+		const weeks = lineupData.weeks;
+		let actualTotal = 0, optProjTotal = 0, yourProjTotal = 0, optActualTotal = 0;
+		let deviationCount = 0, totalStarterCount = 0;
+		for (const w of weeks) {
+			actualTotal    += w.actualScore;
+			optProjTotal   += w.optimalProjected;
+			yourProjTotal  += w.yourProjected;
+			optActualTotal += w.optimalActual;
+			deviationCount    += (w.totalStarters - w.startedVsOptimal);
+			totalStarterCount += w.totalStarters;
+		}
+		const pctDeviation = totalStarterCount > 0 ? deviationCount / totalStarterCount : 0;
+		const espnAccuracy = optProjTotal - optActualTotal;
+		return { actualTotal, optProjTotal, yourProjTotal, optActualTotal, pctDeviation, espnAccuracy };
+	})();
+
+	// Chart scale
+	$: chartMax = lineupData?.weeks
+		? Math.ceil(Math.max(...lineupData.weeks.map(w => Math.max(w.actualScore, w.optimalActual, w.optimalProjected))) / 10) * 10 + 10
+		: 180;
+
 	// ── Rivalry helpers ───────────────────────────────────────────────────────
 	function dominantTeam(r: typeof lopsidedRivalries[0]) {
 		return r.wins1 >= r.wins2
@@ -647,6 +713,155 @@
 	</section>
 
 
+	<section class="history-section" id="lineup-analysis">
+		<h2 class="section-title" id="lineup">🧠 Lineup Decisions
+			<a class="section-anchor" href="#lineup" title="Link to this section">#</a>
+		</h2>
+		<p class="section-note">
+			How often did you stray from ESPN's projected optimal lineup, and did it help?
+			Optimal lineup = best projected starters from your roster given positional constraints.
+			Regular season only.
+		</p>
+
+		<div class="la-controls">
+			<div class="la-control-group">
+				<label class="la-label" for="la-team">Team</label>
+				<select id="la-team" class="la-select" bind:value={lineupTeamId}>
+					{#each currentTeams as t}
+						<option value={t.teamId}>{t.name}</option>
+					{/each}
+				</select>
+			</div>
+			<div class="la-control-group">
+				<label class="la-label" for="la-season">Season</label>
+				<select id="la-season" class="la-select" bind:value={lineupSeason}>
+					{#each availableSeasons as s}
+						<option value={s}>{s}</option>
+					{/each}
+				</select>
+			</div>
+		</div>
+
+		{#if lineupLoading}
+			<div class="la-loading">Loading lineup data…</div>
+		{:else if lineupError}
+			<div class="la-error">{lineupError}</div>
+		{:else if lineupData && lineupData.weeks.length === 0}
+			<div class="la-loading">No roster data found for this team/season.</div>
+		{:else if lineupData}
+			<!-- Bar chart -->
+			<div class="la-chart-wrap">
+				<div class="la-chart" role="img" aria-label="Weekly lineup performance chart">
+					<!-- Y-axis labels -->
+					<div class="la-y-axis">
+						{#each Array.from({length: 5}, (_, i) => Math.round(chartMax * (4 - i) / 4)) as tick}
+							<div class="la-y-tick">{tick}</div>
+						{/each}
+						<div class="la-y-tick">0</div>
+					</div>
+					<!-- Bars -->
+					<div class="la-bars">
+						{#each lineupData.weeks as w}
+							{@const delta = w.actualScore - w.optimalActual}
+							{@const isPositive = delta >= 0}
+							{@const barH = Math.round((w.actualScore / chartMax) * 100)}
+							{@const optH = Math.round((w.optimalActual / chartMax) * 100)}
+							{@const projH = Math.round((w.optimalProjected / chartMax) * 100)}
+							<!-- svelte-ignore a11y-no-static-element-interactions -->
+							<div class="la-bar-col"
+								onmouseenter={() => lineupTooltipWeek = w.week}
+								onmouseleave={() => lineupTooltipWeek = null}>
+								<!-- optimal projected line marker -->
+								<div class="la-proj-marker" style="bottom: {projH}%;"></div>
+								<!-- optimal actual bar (ghost) -->
+								<div class="la-bar la-bar-opt" style="height: {optH}%;"></div>
+								<!-- your actual bar -->
+								<div class="la-bar la-bar-actual {isPositive ? 'la-pos' : 'la-neg'}" style="height: {barH}%;"></div>
+								<!-- delta badge -->
+								<div class="la-delta {isPositive ? 'la-delta-pos' : 'la-delta-neg'}">
+									{isPositive ? '+' : ''}{delta.toFixed(1)}
+								</div>
+								<!-- week label -->
+								<div class="la-wk-label">W{w.week}</div>
+								<!-- tooltip -->
+								{#if lineupTooltipWeek === w.week}
+									<div class="la-tooltip">
+										<div class="la-tt-header">Week {w.week}</div>
+										<div class="la-tt-row"><span>Your score</span><span class="la-tt-val">{w.actualScore.toFixed(1)}</span></div>
+										<div class="la-tt-row"><span>Opt. actual</span><span class="la-tt-val">{w.optimalActual.toFixed(1)}</span></div>
+										<div class="la-tt-row"><span>Opt. projected</span><span class="la-tt-val">{w.optimalProjected.toFixed(1)}</span></div>
+										<div class="la-tt-row"><span>Your projected</span><span class="la-tt-val">{w.yourProjected.toFixed(1)}</span></div>
+										<div class="la-tt-row"><span>Starters matched</span><span class="la-tt-val">{w.startedVsOptimal}/{w.totalStarters}</span></div>
+										<div class="la-tt-divider"></div>
+										{#each w.players.filter(p => p.wasStarted || p.wasOptimal) as p}
+											<div class="la-tt-player {p.wasStarted && p.wasOptimal ? 'la-tt-match' : p.wasStarted ? 'la-tt-you' : 'la-tt-opt'}">
+												<span class="la-tt-ppos">{p.pos}</span>
+												<span class="la-tt-pname">{p.name}</span>
+												<span class="la-tt-ppts">{p.actualScore.toFixed(1)}</span>
+												<span class="la-tt-picon">{p.wasStarted && p.wasOptimal ? '✓' : p.wasStarted ? '▶' : '📌'}</span>
+											</div>
+										{/each}
+										<div class="la-tt-legend">
+											<span class="la-tt-match">✓</span> you + ESPN &nbsp;
+											<span class="la-tt-you">▶</span> you only &nbsp;
+											<span class="la-tt-opt">📌</span> ESPN only
+										</div>
+									</div>
+								{/if}
+							</div>
+						{/each}
+					</div>
+				</div>
+				<!-- Legend -->
+				<div class="la-legend">
+					<div class="la-legend-item"><div class="la-leg-swatch la-leg-actual"></div>Your actual score</div>
+					<div class="la-legend-item"><div class="la-leg-swatch la-leg-opt"></div>Optimal actual (ESPN starters)</div>
+					<div class="la-legend-item"><div class="la-leg-proj-line"></div>Optimal projected</div>
+				</div>
+			</div>
+
+			<!-- Season totals -->
+			{#if lineupTotals}
+				<div class="la-totals">
+					<div class="la-total-card">
+						<div class="la-total-label">% Deviation from ESPN</div>
+						<div class="la-total-val {lineupTotals.pctDeviation > 0.3 ? 'la-warn' : ''}">
+							{(lineupTotals.pctDeviation * 100).toFixed(0)}%
+						</div>
+						<div class="la-total-sub">of starter slots differed from optimal projection</div>
+					</div>
+					<div class="la-total-card">
+						<div class="la-total-label">Your Actual Total</div>
+						<div class="la-total-val">{lineupTotals.actualTotal.toFixed(1)}</div>
+						<div class="la-total-sub">points you actually scored</div>
+					</div>
+					<div class="la-total-card">
+						<div class="la-total-label">Optimal Actual Total</div>
+						<div class="la-total-val">{lineupTotals.optActualTotal.toFixed(1)}</div>
+						{@const optDiff = lineupTotals.actualTotal - lineupTotals.optActualTotal}
+						<div class="la-total-sub" class:la-sub-pos={optDiff >= 0} class:la-sub-neg={optDiff < 0}>
+							{optDiff >= 0 ? '+' : ''}{optDiff.toFixed(1)} vs your actual
+						</div>
+					</div>
+					<div class="la-total-card">
+						<div class="la-total-label">Optimal Projected Total</div>
+						<div class="la-total-val">{lineupTotals.optProjTotal.toFixed(1)}</div>
+						<div class="la-total-sub">what ESPN projected the optimal lineup to score</div>
+					</div>
+					<div class="la-total-card">
+						<div class="la-total-label">ESPN Projection Accuracy</div>
+						{@const accDiff = lineupTotals.optProjTotal - lineupTotals.optActualTotal}
+						<div class="la-total-val" class:la-warn={Math.abs(accDiff) >= 50 && accDiff > 0} class:la-pos={Math.abs(accDiff) >= 50 && accDiff < 0}>
+							{accDiff >= 0 ? '+' : ''}{accDiff.toFixed(1)}
+						</div>
+						<div class="la-total-sub">projected vs realized (+ = ESPN over-projected)</div>
+					</div>
+				</div>
+			{/if}
+		{/if}
+	</section>
+
+
 </main>
 </div>
 
@@ -956,5 +1171,118 @@
 	}
 	.mr-slot-pts { font-size: 11px; font-weight: 700; color: #4ade80; }
 	.mr-slot-years { font-size: 10px; color: rgba(255,255,255,0.3); }
+
+	/* ── Lineup Analysis ─────────────────────────────────────────────────────── */
+	.la-controls { display: flex; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
+	.la-control-group { display: flex; flex-direction: column; gap: 4px; }
+	.la-label { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; color: rgba(255,255,255,0.4); text-transform: uppercase; }
+	.la-select {
+		background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+		color: rgba(255,255,255,0.85); font-size: 13px; padding: 6px 10px;
+		border-radius: 6px; cursor: pointer; min-width: 160px;
+	}
+	.la-loading, .la-error { color: rgba(255,255,255,0.4); font-size: 13px; padding: 24px 0; }
+	.la-error { color: #f87171; }
+
+	/* Chart */
+	.la-chart-wrap { margin-bottom: 24px; }
+	.la-chart {
+		display: flex; align-items: stretch; gap: 0;
+		height: 240px; position: relative;
+		border-bottom: 1px solid rgba(255,255,255,0.1);
+		border-left: 1px solid rgba(255,255,255,0.1);
+		overflow: visible;
+	}
+	.la-y-axis {
+		display: flex; flex-direction: column; justify-content: space-between;
+		padding: 0 6px 0 0; min-width: 32px; text-align: right;
+	}
+	.la-y-tick { font-size: 10px; color: rgba(255,255,255,0.3); line-height: 1; }
+	.la-bars {
+		display: flex; align-items: flex-end; gap: 4px;
+		flex: 1; padding: 0 4px; overflow-x: auto;
+	}
+	.la-bar-col {
+		display: flex; flex-direction: column; align-items: center;
+		position: relative; flex: 1; min-width: 28px; max-width: 52px;
+		height: 100%; justify-content: flex-end;
+	}
+	.la-bar {
+		width: 100%; border-radius: 3px 3px 0 0;
+		position: absolute; bottom: 0; left: 0; right: 0;
+		transition: opacity 0.15s;
+	}
+	.la-bar-opt {
+		background: rgba(255,255,255,0.1);
+		border: 1px solid rgba(255,255,255,0.2);
+	}
+	.la-bar-actual { z-index: 1; opacity: 0.9; }
+	.la-bar-actual.la-pos { background: rgba(74,222,128,0.6); }
+	.la-bar-actual.la-neg { background: rgba(248,113,113,0.6); }
+	.la-bar-col:hover .la-bar-actual { opacity: 1; }
+
+	.la-proj-marker {
+		position: absolute; left: -2px; right: -2px; height: 2px;
+		background: rgba(251,191,36,0.7); border-radius: 1px; z-index: 2;
+	}
+	.la-delta {
+		position: absolute; top: -18px; font-size: 9px; font-weight: 700;
+		white-space: nowrap; z-index: 3;
+	}
+	.la-delta-pos { color: #4ade80; }
+	.la-delta-neg { color: #f87171; }
+	.la-wk-label {
+		position: absolute; bottom: -18px; font-size: 9px;
+		color: rgba(255,255,255,0.35); white-space: nowrap;
+	}
+
+	/* Legend */
+	.la-legend {
+		display: flex; gap: 20px; margin-top: 28px; flex-wrap: wrap;
+		font-size: 11px; color: rgba(255,255,255,0.45);
+	}
+	.la-legend-item { display: flex; align-items: center; gap: 6px; }
+	.la-leg-swatch { width: 14px; height: 10px; border-radius: 2px; }
+	.la-leg-actual { background: rgba(74,222,128,0.6); }
+	.la-leg-opt { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); }
+	.la-leg-proj-line { width: 14px; height: 2px; background: rgba(251,191,36,0.7); border-radius: 1px; }
+
+	/* Tooltip */
+	.la-tooltip {
+		position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%);
+		background: #1a1a2e; border: 1px solid rgba(255,255,255,0.15);
+		border-radius: 8px; padding: 10px 12px; min-width: 220px; z-index: 100;
+		font-size: 11px; color: rgba(255,255,255,0.75); pointer-events: none;
+		box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+	}
+	.la-tt-header { font-size: 12px; font-weight: 700; color: #fff; margin-bottom: 6px; }
+	.la-tt-row { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 2px; }
+	.la-tt-val { font-weight: 700; color: rgba(255,255,255,0.9); }
+	.la-tt-divider { border-top: 1px solid rgba(255,255,255,0.1); margin: 6px 0; }
+	.la-tt-player {
+		display: grid; grid-template-columns: 32px 1fr 36px 16px;
+		gap: 4px; align-items: center; font-size: 10px; padding: 1px 0;
+	}
+	.la-tt-match { color: rgba(74,222,128,0.9); }
+	.la-tt-you   { color: rgba(96,165,250,0.9); }
+	.la-tt-opt   { color: rgba(251,146,60,0.9); }
+	.la-tt-ppos  { font-weight: 700; font-size: 9px; opacity: 0.6; }
+	.la-tt-pname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.la-tt-ppts  { text-align: right; font-weight: 700; }
+	.la-tt-legend { margin-top: 6px; font-size: 9px; color: rgba(255,255,255,0.35); }
+
+	/* Season totals */
+	.la-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+	.la-total-card {
+		background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+		border-radius: 8px; padding: 14px 16px;
+	}
+	.la-total-label { font-size: 10px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: rgba(255,255,255,0.35); margin-bottom: 6px; }
+	.la-total-val { font-size: 24px; font-weight: 700; color: rgba(255,255,255,0.9); line-height: 1; }
+	.la-total-sub { font-size: 10px; color: rgba(255,255,255,0.3); margin-top: 4px; }
+	.la-total-val.la-warn { color: #fb923c; }
+	.la-total-val.la-pos  { color: #4ade80; }
+	.la-sub-pos { color: #4ade80 !important; }
+	.la-sub-neg { color: #f87171 !important; }
 
 </style>
