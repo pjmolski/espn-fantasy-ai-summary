@@ -812,28 +812,20 @@
 								<div class="la-wk-label">W{w.week}</div>
 								<!-- tooltip -->
 								{#if lineupTooltipWeek === w.week}
+									{@const oppName = currentTeams.find(t => t.teamId === w.opponentTeamId)?.name ?? 'Opponent'}
 									<div class="la-tooltip">
 										<div class="la-tt-header">Week {w.week}</div>
-										<div class="la-tt-row"><span>Your score</span><span class="la-tt-val">{w.actualScore.toFixed(1)}</span></div>
-										<div class="la-tt-row"><span>Opponent</span><span class="la-tt-val">{w.opponentScore.toFixed(1)}</span></div>
-										<div class="la-tt-row"><span>Opt. actual</span><span class="la-tt-val">{w.optimalActual.toFixed(1)}</span></div>
-										<div class="la-tt-row"><span>Opt. projected</span><span class="la-tt-val">{w.optimalProjected.toFixed(1)}</span></div>
-										<div class="la-tt-row"><span>Your projected</span><span class="la-tt-val">{w.yourProjected.toFixed(1)}</span></div>
-										<div class="la-tt-row"><span>Starters matched</span><span class="la-tt-val">{w.startedVsOptimal}/{w.totalStarters}</span></div>
-										<div class="la-tt-divider"></div>
-										{#each w.players.filter(p => p.wasStarted || p.wasOptimal) as p}
-											<div class="la-tt-player {p.wasStarted && p.wasOptimal ? 'la-tt-match' : p.wasStarted ? 'la-tt-you' : 'la-tt-opt'}">
-												<span class="la-tt-ppos">{p.pos}</span>
-												<span class="la-tt-pname">{p.name}</span>
-												<span class="la-tt-ppts">{p.actualScore.toFixed(1)}</span>
-												<span class="la-tt-picon">{p.wasStarted && p.wasOptimal ? '✓' : p.wasStarted ? '▶' : '📌'}</span>
-											</div>
-										{/each}
-										<div class="la-tt-legend">
-											<span class="la-tt-match">✓</span> you + ESPN &nbsp;
-											<span class="la-tt-you">▶</span> you only &nbsp;
-											<span class="la-tt-opt">📌</span> ESPN only
-										</div>
+										<div class="la-tt-row"><span>ESPN optimal projected</span><span class="la-tt-val">{w.optimalProjected.toFixed(1)}</span></div>
+										<div class="la-tt-row"><span>ESPN optimal actual</span><span class="la-tt-val">{w.optimalActual.toFixed(1)}</span></div>
+										<div class="la-tt-row"><span>Your actual</span><span class="la-tt-val">{w.actualScore.toFixed(1)}</span></div>
+										<div class="la-tt-row"><span>{oppName}</span><span class="la-tt-val">{w.opponentScore.toFixed(1)}</span></div>
+										{#if starWeek}
+											<div class="la-tt-divider"></div>
+											<div class="la-tt-badge-row">⭐ Won because you defied ESPN</div>
+										{:else if clownWeek}
+											<div class="la-tt-divider"></div>
+											<div class="la-tt-badge-row">🤡 Lost because you defied ESPN</div>
+										{/if}
 									</div>
 								{/if}
 							</div>
@@ -847,8 +839,8 @@
 					<div class="la-legend-item"><div class="la-leg-swatch la-leg-loss"></div>Fell short of optimal</div>
 					<div class="la-legend-item"><div class="la-leg-proj-line"></div>Optimal projected</div>
 					<div class="la-legend-item"><div class="la-leg-opp-line"></div>Opponent score</div>
-					<div class="la-legend-item"><span style="font-size:12px">⭐</span>&nbsp;Won despite suboptimal</div>
-					<div class="la-legend-item"><span style="font-size:12px">🤡</span>&nbsp;Lost despite having optimal</div>
+					<div class="la-legend-item"><span style="font-size:12px">⭐</span>&nbsp;Won because you defied ESPN</div>
+					<div class="la-legend-item"><span style="font-size:12px">🤡</span>&nbsp;Lost because you defied ESPN</div>
 				</div>
 			</div>
 
@@ -1264,7 +1256,7 @@
 		border-radius: 0;
 	}
 	.la-outcome-badge {
-		position: absolute; top: -28px; font-size: 13px; z-index: 4;
+		font-size: 13px; z-index: 4;
 		filter: drop-shadow(0 1px 2px rgba(0,0,0,0.5));
 	}
 
@@ -1313,17 +1305,7 @@
 	.la-tt-row { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 2px; }
 	.la-tt-val { font-weight: 700; color: rgba(255,255,255,0.9); }
 	.la-tt-divider { border-top: 1px solid rgba(255,255,255,0.1); margin: 6px 0; }
-	.la-tt-player {
-		display: grid; grid-template-columns: 32px 1fr 36px 16px;
-		gap: 4px; align-items: center; font-size: 10px; padding: 1px 0;
-	}
-	.la-tt-match { color: rgba(74,222,128,0.9); }
-	.la-tt-you   { color: rgba(96,165,250,0.9); }
-	.la-tt-opt   { color: rgba(251,146,60,0.9); }
-	.la-tt-ppos  { font-weight: 700; font-size: 9px; opacity: 0.6; }
-	.la-tt-pname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.la-tt-ppts  { text-align: right; font-weight: 700; }
-	.la-tt-legend { margin-top: 6px; font-size: 9px; color: rgba(255,255,255,0.35); }
+	.la-tt-badge-row { font-size: 11px; color: rgba(255,255,255,0.85); margin-top: 2px; }
 
 	/* Season totals */
 	.la-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }

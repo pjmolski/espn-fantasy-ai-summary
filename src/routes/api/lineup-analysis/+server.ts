@@ -139,6 +139,7 @@ export const GET: RequestHandler = async ({ url }) => {
 		week: number;
 		actualScore: number;
 		opponentScore: number;
+		opponentTeamId: number;
 		teamWon: boolean;
 		optimalWon: boolean;
 		optimalProjected: number;
@@ -164,6 +165,7 @@ export const GET: RequestHandler = async ({ url }) => {
 			// Opponent side for win/loss info
 			const oppSide = matchup.home.teamId === teamId ? matchup.away : matchup.home;
 			const opponentScore = oppSide?.totalPoints ?? 0;
+			const opponentTeamId = oppSide?.teamId ?? 0;
 
 			// Patch bench players with cross-week positions
 			const roster = side.roster.map(p => ({
@@ -226,6 +228,7 @@ export const GET: RequestHandler = async ({ url }) => {
 				week: doc.scoringPeriodId,
 				actualScore,
 				opponentScore,
+				opponentTeamId,
 				teamWon,
 				optimalWon,
 				optimalProjected,
