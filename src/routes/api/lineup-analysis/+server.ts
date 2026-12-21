@@ -138,6 +138,9 @@ export const GET: RequestHandler = async ({ url }) => {
 	const weeks: Array<{
 		week: number;
 		actualScore: number;
+		opponentScore: number;
+		teamWon: boolean;
+		optimalWon: boolean;
 		optimalProjected: number;
 		yourProjected: number;
 		optimalActual: number;
@@ -157,6 +160,10 @@ export const GET: RequestHandler = async ({ url }) => {
 				: matchup.away?.teamId === teamId ? matchup.away
 				: null;
 			if (!side) continue;
+
+			// Opponent side for win/loss info
+			const oppSide = matchup.home.teamId === teamId ? matchup.away : matchup.home;
+			const opponentScore = oppSide?.totalPoints ?? 0;
 
 			// Patch bench players with cross-week positions
 			const roster = side.roster.map(p => ({
@@ -190,6 +197,8 @@ export const GET: RequestHandler = async ({ url }) => {
 			const totalStarters = yourStarterIds.size;
 
 			const espnProjectionAccuracy = optimalProjected - optimalActual;
+			const teamWon = opponentScore > 0 ? actualScore > opponentScore : false;
+			const optimalWon = opponentScore > 0 ? optimalActual > opponentScore : false;
 
 			// Player detail
 			const players = roster
@@ -214,6 +223,9 @@ export const GET: RequestHandler = async ({ url }) => {
 			weeks.push({
 				week: doc.scoringPeriodId,
 				actualScore,
+				opponentScore,
+				teamWon,
+				optimalWon,
 				optimalProjected,
 				yourProjected,
 				optimalActual,

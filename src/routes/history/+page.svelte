@@ -769,20 +769,31 @@
 							{@const barH = Math.round((w.actualScore / chartMax) * 100)}
 							{@const optH = Math.round((w.optimalActual / chartMax) * 100)}
 							{@const projH = Math.round((w.optimalProjected / chartMax) * 100)}
+							{@const diffH = Math.abs(barH - optH)}
+							{@const starWeek = w.teamWon && !w.optimalWon}
+							{@const clownWeek = !w.teamWon && w.optimalWon}
 							<!-- svelte-ignore a11y-no-static-element-interactions -->
 							<div class="la-bar-col"
 								onmouseenter={() => lineupTooltipWeek = w.week}
 								onmouseleave={() => lineupTooltipWeek = null}>
 								<!-- optimal projected line marker -->
 								<div class="la-proj-marker" style="bottom: {projH}%;"></div>
-								<!-- optimal actual bar (ghost) -->
+								<!-- grey base bar = optimal actual height -->
 								<div class="la-bar la-bar-opt" style="height: {optH}%;"></div>
-								<!-- your actual bar -->
-								<div class="la-bar la-bar-actual {isPositive ? 'la-pos' : 'la-neg'}" style="height: {barH}%;"></div>
+								{#if isPositive && diffH > 0}
+									<!-- green extension: actual exceeds optimal -->
+									<div class="la-bar la-bar-gain" style="height: {diffH}%; bottom: {optH}%;"></div>
+								{:else if !isPositive && diffH > 0}
+									<!-- red section at top of grey: fell short of optimal -->
+									<div class="la-bar la-bar-loss" style="height: {diffH}%; bottom: {barH}%;"></div>
+								{/if}
 								<!-- delta badge -->
 								<div class="la-delta {isPositive ? 'la-delta-pos' : 'la-delta-neg'}">
 									{isPositive ? '+' : ''}{delta.toFixed(1)}
 								</div>
+								<!-- outcome emoji badge -->
+								{#if starWeek}<div class="la-outcome-badge">⭐</div>{/if}
+								{#if clownWeek}<div class="la-outcome-badge">🤡</div>{/if}
 								<!-- week label -->
 								<div class="la-wk-label">W{w.week}</div>
 								<!-- tooltip -->
@@ -790,6 +801,7 @@
 									<div class="la-tooltip">
 										<div class="la-tt-header">Week {w.week}</div>
 										<div class="la-tt-row"><span>Your score</span><span class="la-tt-val">{w.actualScore.toFixed(1)}</span></div>
+										<div class="la-tt-row"><span>Opponent</span><span class="la-tt-val">{w.opponentScore.toFixed(1)}</span></div>
 										<div class="la-tt-row"><span>Opt. actual</span><span class="la-tt-val">{w.optimalActual.toFixed(1)}</span></div>
 										<div class="la-tt-row"><span>Opt. projected</span><span class="la-tt-val">{w.optimalProjected.toFixed(1)}</span></div>
 										<div class="la-tt-row"><span>Your projected</span><span class="la-tt-val">{w.yourProjected.toFixed(1)}</span></div>
@@ -816,9 +828,12 @@
 				</div>
 				<!-- Legend -->
 				<div class="la-legend">
-					<div class="la-legend-item"><div class="la-leg-swatch la-leg-actual"></div>Your actual score</div>
-					<div class="la-legend-item"><div class="la-leg-swatch la-leg-opt"></div>Optimal actual (ESPN starters)</div>
+					<div class="la-legend-item"><div class="la-leg-swatch la-leg-opt"></div>Optimal actual (ESPN lineup)</div>
+					<div class="la-legend-item"><div class="la-leg-swatch la-leg-gain"></div>You beat optimal</div>
+					<div class="la-legend-item"><div class="la-leg-swatch la-leg-loss"></div>Fell short of optimal</div>
 					<div class="la-legend-item"><div class="la-leg-proj-line"></div>Optimal projected</div>
+					<div class="la-legend-item"><span style="font-size:12px">⭐</span>&nbsp;Won despite suboptimal</div>
+					<div class="la-legend-item"><span style="font-size:12px">🤡</span>&nbsp;Lost despite having optimal</div>
 				</div>
 			</div>
 
@@ -1213,13 +1228,24 @@
 		transition: opacity 0.15s;
 	}
 	.la-bar-opt {
-		background: rgba(255,255,255,0.1);
-		border: 1px solid rgba(255,255,255,0.2);
+		background: rgba(180,180,180,0.25);
+		border: 1px solid rgba(255,255,255,0.15);
+		z-index: 1;
 	}
-	.la-bar-actual { z-index: 1; opacity: 0.9; }
-	.la-bar-actual.la-pos { background: rgba(74,222,128,0.6); }
-	.la-bar-actual.la-neg { background: rgba(248,113,113,0.6); }
-	.la-bar-col:hover .la-bar-actual { opacity: 1; }
+	.la-bar-gain {
+		background: rgba(74,222,128,0.65);
+		z-index: 2;
+		border-radius: 3px 3px 0 0;
+	}
+	.la-bar-loss {
+		background: rgba(248,113,113,0.65);
+		z-index: 2;
+		border-radius: 0;
+	}
+	.la-outcome-badge {
+		position: absolute; top: -28px; font-size: 13px; z-index: 4;
+		filter: drop-shadow(0 1px 2px rgba(0,0,0,0.5));
+	}
 
 	.la-proj-marker {
 		position: absolute; left: -2px; right: -2px; height: 2px;
@@ -1243,8 +1269,9 @@
 	}
 	.la-legend-item { display: flex; align-items: center; gap: 6px; }
 	.la-leg-swatch { width: 14px; height: 10px; border-radius: 2px; }
-	.la-leg-actual { background: rgba(74,222,128,0.6); }
-	.la-leg-opt { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); }
+	.la-leg-opt { background: rgba(180,180,180,0.25); border: 1px solid rgba(255,255,255,0.15); }
+	.la-leg-gain { background: rgba(74,222,128,0.65); }
+	.la-leg-loss { background: rgba(248,113,113,0.65); }
 	.la-leg-proj-line { width: 14px; height: 2px; background: rgba(251,191,36,0.7); border-radius: 1px; }
 
 	/* Tooltip */
