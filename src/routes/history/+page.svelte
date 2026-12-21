@@ -227,7 +227,15 @@
 		const espnAccuracy = optProjTotal - optActualTotal;
 		const optDiff = actualTotal - optActualTotal;
 		const accDiff = optProjTotal - optActualTotal;
-		return { actualTotal, optProjTotal, yourProjTotal, optActualTotal, pctDeviation, espnAccuracy, optDiff, accDiff };
+		// Week-level ESPN comparison
+		let weeksAbove = 0, weeksBelow = 0, weeksObedient = 0;
+		for (const w of weeks) {
+			const diff = w.actualScore - w.optimalActual;
+			if (Math.abs(diff) < 0.01)  weeksObedient++;
+			else if (diff > 0)           weeksAbove++;
+			else                         weeksBelow++;
+		}
+		return { actualTotal, optProjTotal, yourProjTotal, optActualTotal, pctDeviation, espnAccuracy, optDiff, accDiff, weeksAbove, weeksBelow, weeksObedient };
 	})();
 
 	// Chart scale
@@ -889,6 +897,21 @@
 							: `ESPN under-projected by ${Math.abs(lineupTotals.accDiff).toFixed(1)} pts`}
 					</div>
 					</div>
+					<div class="la-total-card">
+						<div class="la-total-label">⬆️ Weeks Above ESPN</div>
+						<div class="la-total-val la-pos">{lineupTotals.weeksAbove}</div>
+						<div class="la-total-sub">weeks you outscored ESPN's optimal lineup</div>
+					</div>
+					<div class="la-total-card">
+						<div class="la-total-label">⬇️ Weeks Below ESPN</div>
+						<div class="la-total-val la-neg">{lineupTotals.weeksBelow}</div>
+						<div class="la-total-sub">weeks you fell short of ESPN's optimal lineup</div>
+					</div>
+					<div class="la-total-card">
+						<div class="la-total-label">✅ Obedient Weeks</div>
+						<div class="la-total-val">{lineupTotals.weeksObedient}</div>
+						<div class="la-total-sub">weeks your lineup matched ESPN's recommendations exactly</div>
+					</div>
 				</div>
 			{/if}
 		{/if}
@@ -1323,6 +1346,7 @@
 	.la-total-sub { font-size: 10px; color: rgba(255,255,255,0.3); margin-top: 4px; }
 	.la-total-val.la-warn { color: #fb923c; }
 	.la-total-val.la-pos  { color: #4ade80; }
+	.la-total-val.la-neg  { color: #f87171; }
 	.la-sub-pos { color: #4ade80 !important; }
 	.la-sub-neg { color: #f87171 !important; }
 
