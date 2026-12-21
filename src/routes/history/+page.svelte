@@ -632,14 +632,16 @@
 						{#each team.lineup as slot}
 							<div class="mr-slot">
 								<span class="mr-pos-badge mr-pos-{slot.label.toLowerCase()}">{slot.label}</span>
-								<img
-									class="mr-headshot"
-									src="https://a.espncdn.com/combiner/i?img=/i/headshots/nfl/players/full/{slot.playerId}.png&w=80&h=58"
-									alt={slot.fullName}
-									onerror={(e) => { (e.currentTarget as HTMLImageElement).style.display='none'; (e.currentTarget.nextElementSibling as HTMLElement|null)?.style.setProperty('display','inline-flex'); }}
-									loading="lazy"
-								/>
-								<span class="logo-init sm mr-head-fallback" style="display:none">{logoInitials(slot.fullName)}</span>
+								{#if slot.playerId > 0}
+									<img
+										class="mr-headshot"
+										src="https://a.espncdn.com/combiner/i?img=/i/headshots/nfl/players/full/{slot.playerId}.png&w=80&h=58"
+										alt={slot.fullName}
+										onerror={(e) => { (e.currentTarget as HTMLImageElement).style.display='none'; (e.currentTarget.nextElementSibling as HTMLElement|null)?.style.setProperty('display','inline-flex'); }}
+										loading="lazy"
+									/>
+								{/if}
+								<span class="logo-init sm mr-head-fallback" style="display:{slot.playerId > 0 ? 'none' : 'inline-flex'}">{logoInitials(slot.fullName)}</span>
 								<div class="mr-slot-info">
 									<span class="mr-slot-name">{slot.fullName}{#if slot.medal} {slot.medal}{/if}</span>
 									<span class="mr-slot-pts">{slot.totalPoints.toFixed(1)} pts</span>
