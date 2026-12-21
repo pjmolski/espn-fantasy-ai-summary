@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import { LEAGUE_ID } from '$env/static/private';
-import { getAllSeasonDocs } from '$lib/fantasyDataService';
+import { getAllSeasonDocs, getSeasonDoc } from '$lib/fantasyDataService';
 import type { PlayerEntry } from '$lib/schema';
 import type { RequestHandler } from './$types';
 
@@ -111,8 +111,17 @@ export const GET: RequestHandler = async ({ url }) => {
 		return json({ error: 'teamId and season required' }, { status: 400 });
 	}
 
-	const docs = await getAllSeasonDocs(LEAGUE_ID, season);
-	const regularDocs = docs.filter(d => !d.isPlayoff);
+	const [docs, seasonDoc] = await Promise.all([
+		getAllSeasonDocs(LEAGUE_ID, season),
+		getSeasonDoc(LEAGUE_ID, season),
+	]);
+	const regularSeasonWeeks = seasonDoc?.settings.regularSeasonWeeks ?? 14;
+	// Mirror the same fallback used in playoffBracket.ts: use isPlayoff when present,
+	// otherwise fall back to week-number comparison (handles 2019/2020 docs ingested
+	// before the isPlayoff field was added).
+	const regularDocs = docs.filter(d =>
+		!(d.isPlayoff === true || d.scoringPeriodId > regularSeasonWeeks)
+	);
 
 	// Build a cross-week position map for bench players (pos=0 fallback)
 	// If a player started at a known slot in any week, record their position

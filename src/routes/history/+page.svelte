@@ -177,6 +177,8 @@
 			yourProjected: number; optimalActual: number;
 			espnProjectionAccuracy: number;
 			startedVsOptimal: number; totalStarters: number;
+			teamWon: boolean; optimalWon: boolean;
+			opponentScore: number; opponentTeamId: number;
 			players: Array<{
 				name: string; pos: string; slot: string;
 				actualScore: number; projectedScore: number;
@@ -230,10 +232,13 @@
 		// Week-level ESPN comparison
 		let weeksAbove = 0, weeksBelow = 0, weeksObedient = 0;
 		for (const w of weeks) {
-			const diff = w.actualScore - w.optimalActual;
-			if (Math.abs(diff) < 0.01)  weeksObedient++;
-			else if (diff > 0)           weeksAbove++;
-			else                         weeksBelow++;
+			if (w.startedVsOptimal === w.totalStarters) {
+				weeksObedient++;
+			} else if (w.actualScore > w.optimalActual) {
+				weeksAbove++;
+			} else {
+				weeksBelow++;
+			}
 		}
 		return { actualTotal, optProjTotal, yourProjTotal, optActualTotal, pctDeviation, espnAccuracy, optDiff, accDiff, weeksAbove, weeksBelow, weeksObedient };
 	})();
