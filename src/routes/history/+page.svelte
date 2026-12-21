@@ -778,6 +778,11 @@
 								onmouseleave={() => lineupTooltipWeek = null}>
 								<!-- optimal projected line marker -->
 								<div class="la-proj-marker" style="bottom: {projH}%;"></div>
+								<!-- opponent score line -->
+								{#if w.opponentScore > 0}
+									{@const oppH = Math.round((w.opponentScore / chartMax) * 100)}
+									<div class="la-opp-marker" style="bottom: {oppH}%;"></div>
+								{/if}
 								<!-- grey base bar = optimal actual height -->
 								<div class="la-bar la-bar-opt" style="height: {optH}%;"></div>
 								{#if isPositive && diffH > 0}
@@ -832,6 +837,7 @@
 					<div class="la-legend-item"><div class="la-leg-swatch la-leg-gain"></div>You beat optimal</div>
 					<div class="la-legend-item"><div class="la-leg-swatch la-leg-loss"></div>Fell short of optimal</div>
 					<div class="la-legend-item"><div class="la-leg-proj-line"></div>Optimal projected</div>
+					<div class="la-legend-item"><div class="la-leg-opp-line"></div>Opponent score</div>
 					<div class="la-legend-item"><span style="font-size:12px">⭐</span>&nbsp;Won despite suboptimal</div>
 					<div class="la-legend-item"><span style="font-size:12px">🤡</span>&nbsp;Lost despite having optimal</div>
 				</div>
@@ -845,31 +851,37 @@
 						<div class="la-total-val {lineupTotals.pctDeviation > 0.3 ? 'la-warn' : ''}">
 							{(lineupTotals.pctDeviation * 100).toFixed(0)}%
 						</div>
-						<div class="la-total-sub">of starter slots differed from optimal projection</div>
+						<div class="la-total-sub">of your starter slots didn't match ESPN's optimal lineup</div>
 					</div>
 					<div class="la-total-card">
 						<div class="la-total-label">Your Actual Total</div>
 						<div class="la-total-val">{lineupTotals.actualTotal.toFixed(1)}</div>
-						<div class="la-total-sub">points you actually scored</div>
+						<div class="la-total-sub">total points scored across all regular season weeks</div>
 					</div>
 					<div class="la-total-card">
 						<div class="la-total-label">Optimal Actual Total</div>
 						<div class="la-total-val">{lineupTotals.optActualTotal.toFixed(1)}</div>
-						<div class="la-total-sub" class:la-sub-pos={lineupTotals.optDiff >= 0} class:la-sub-neg={lineupTotals.optDiff < 0}>
-							{lineupTotals.optDiff >= 0 ? '+' : ''}{lineupTotals.optDiff.toFixed(1)} vs your actual
+						<div class="la-total-sub" class:la-sub-pos={lineupTotals.optDiff > 0} class:la-sub-neg={lineupTotals.optDiff < 0}>
+							{lineupTotals.optDiff > 0
+								? `you outscored ESPN's optimal by ${lineupTotals.optDiff.toFixed(1)} pts`
+								: `you left ${Math.abs(lineupTotals.optDiff).toFixed(1)} pts on the bench vs ESPN's picks`}
 						</div>
 					</div>
 					<div class="la-total-card">
 						<div class="la-total-label">Optimal Projected Total</div>
 						<div class="la-total-val">{lineupTotals.optProjTotal.toFixed(1)}</div>
-						<div class="la-total-sub">what ESPN projected the optimal lineup to score</div>
+						<div class="la-total-sub">ESPN's pre-week projection for the optimal lineup</div>
 					</div>
 					<div class="la-total-card">
 						<div class="la-total-label">ESPN Projection Accuracy</div>
 						<div class="la-total-val" class:la-warn={Math.abs(lineupTotals.accDiff) >= 50 && lineupTotals.accDiff > 0} class:la-pos={Math.abs(lineupTotals.accDiff) >= 50 && lineupTotals.accDiff < 0}>
 							{lineupTotals.accDiff >= 0 ? '+' : ''}{lineupTotals.accDiff.toFixed(1)}
 						</div>
-						<div class="la-total-sub">projected vs realized (+ = ESPN over-projected)</div>
+						<div class="la-total-sub" class:la-sub-neg={lineupTotals.accDiff > 0} class:la-sub-pos={lineupTotals.accDiff < 0}>
+						{lineupTotals.accDiff > 0
+							? `ESPN over-projected by ${lineupTotals.accDiff.toFixed(1)} pts`
+							: `ESPN under-projected by ${Math.abs(lineupTotals.accDiff).toFixed(1)} pts`}
+					</div>
 					</div>
 				</div>
 			{/if}
@@ -1251,6 +1263,11 @@
 		position: absolute; left: -2px; right: -2px; height: 2px;
 		background: rgba(251,191,36,0.7); border-radius: 1px; z-index: 2;
 	}
+	.la-opp-marker {
+		position: absolute; left: -2px; right: -2px; height: 2px;
+		background: rgba(248,113,113,0.8); border-radius: 1px; z-index: 3;
+		border-top: 1px dashed rgba(248,113,113,0.5);
+	}
 	.la-delta {
 		position: absolute; top: -18px; font-size: 9px; font-weight: 700;
 		white-space: nowrap; z-index: 3;
@@ -1273,6 +1290,7 @@
 	.la-leg-gain { background: rgba(74,222,128,0.65); }
 	.la-leg-loss { background: rgba(248,113,113,0.65); }
 	.la-leg-proj-line { width: 14px; height: 2px; background: rgba(251,191,36,0.7); border-radius: 1px; }
+	.la-leg-opp-line { width: 14px; height: 2px; background: rgba(248,113,113,0.8); border-radius: 1px; }
 
 	/* Tooltip */
 	.la-tooltip {
