@@ -1236,7 +1236,7 @@
 	.la-y-tick { font-size: 10px; color: rgba(255,255,255,0.3); line-height: 1; }
 	.la-bars {
 		display: flex; align-items: flex-end; gap: 4px;
-		flex: 1; padding: 0 4px; overflow-x: auto;
+		flex: 1; padding: 32px 4px 0; overflow-x: auto;
 	}
 	.la-bar-col {
 		display: flex; flex-direction: column; align-items: center;
