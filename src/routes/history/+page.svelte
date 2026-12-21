@@ -810,27 +810,32 @@
 								{#if clownWeek}<div class="la-outcome-badge">🤡</div>{/if}
 								<!-- week label -->
 								<div class="la-wk-label">W{w.week}</div>
-								<!-- tooltip -->
-								{#if lineupTooltipWeek === w.week}
-									{@const oppName = currentTeams.find(t => t.teamId === w.opponentTeamId)?.name ?? 'Opponent'}
-									<div class="la-tooltip">
-										<div class="la-tt-header">Week {w.week}</div>
-										<div class="la-tt-row"><span>ESPN optimal projected</span><span class="la-tt-val">{w.optimalProjected.toFixed(1)}</span></div>
-										<div class="la-tt-row"><span>ESPN optimal actual</span><span class="la-tt-val">{w.optimalActual.toFixed(1)}</span></div>
-										<div class="la-tt-row"><span>Your actual</span><span class="la-tt-val">{w.actualScore.toFixed(1)}</span></div>
-										<div class="la-tt-row"><span>{oppName}</span><span class="la-tt-val">{w.opponentScore.toFixed(1)}</span></div>
-										{#if starWeek}
-											<div class="la-tt-divider"></div>
-											<div class="la-tt-badge-row">⭐ Won because you defied ESPN</div>
-										{:else if clownWeek}
-											<div class="la-tt-divider"></div>
-											<div class="la-tt-badge-row">🤡 Lost because you defied ESPN</div>
-										{/if}
-									</div>
-								{/if}
 							</div>
 						{/each}
 					</div>
+					<!-- Tooltip rendered outside scroll container to avoid clipping -->
+					{#if lineupTooltipWeek !== null}
+						{@const tw = lineupData.weeks.find(w => w.week === lineupTooltipWeek)}
+						{#if tw}
+							{@const oppName = currentTeams.find(t => t.teamId === tw.opponentTeamId)?.name ?? 'Opponent'}
+							{@const tStar = tw.teamWon && !tw.optimalWon}
+							{@const tClown = !tw.teamWon && tw.optimalWon}
+							<div class="la-tooltip">
+								<div class="la-tt-header">Week {tw.week}</div>
+								<div class="la-tt-row"><span>ESPN optimal projected</span><span class="la-tt-val">{tw.optimalProjected.toFixed(1)}</span></div>
+								<div class="la-tt-row"><span>ESPN optimal actual</span><span class="la-tt-val">{tw.optimalActual.toFixed(1)}</span></div>
+								<div class="la-tt-row"><span>Your actual</span><span class="la-tt-val">{tw.actualScore.toFixed(1)}</span></div>
+								<div class="la-tt-row"><span>{oppName}</span><span class="la-tt-val">{tw.opponentScore.toFixed(1)}</span></div>
+								{#if tStar}
+									<div class="la-tt-divider"></div>
+									<div class="la-tt-badge-row">⭐ Won because you defied ESPN</div>
+								{:else if tClown}
+									<div class="la-tt-divider"></div>
+									<div class="la-tt-badge-row">🤡 Lost because you defied ESPN</div>
+								{/if}
+							</div>
+						{/if}
+					{/if}
 				</div>
 				<!-- Legend -->
 				<div class="la-legend">
@@ -1295,9 +1300,9 @@
 
 	/* Tooltip */
 	.la-tooltip {
-		position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%);
+		position: absolute; top: 0; right: 0;
 		background: #1a1a2e; border: 1px solid rgba(255,255,255,0.15);
-		border-radius: 8px; padding: 10px 12px; min-width: 220px; z-index: 100;
+		border-radius: 8px; padding: 10px 12px; min-width: 200px; z-index: 100;
 		font-size: 11px; color: rgba(255,255,255,0.75); pointer-events: none;
 		box-shadow: 0 8px 24px rgba(0,0,0,0.5);
 	}
